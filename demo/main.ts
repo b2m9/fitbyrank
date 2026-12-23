@@ -1,5 +1,5 @@
-import { declutter, type Layout } from "../src/index.js";
-import { draw, FONT, hiddenPlaces, type Solution, type Verdict, verdictOf } from "./draw.js";
+import { declutter, type Layout, type Rect } from "../src/index.js";
+import { draw, FONT, hiddenPlaces, type Solution, verdictOf } from "./draw.js";
 import { anchorOf, buildTown, FORMS, itemOf, type Marker, type Point, WORLD } from "./town.js";
 
 const WOBBLE_INTERVAL = 100;
@@ -31,8 +31,7 @@ function show(selector: string, text: string): void {
   element(selector, HTMLElement).textContent = text;
 }
 
-const context = map.getContext("2d");
-if (!context) throw new Error("This browser has no 2D canvas");
+const context = map.getContext("2d")!;
 context.font = FONT;
 const town = buildTown((name) => context.measureText(name).width);
 
@@ -69,7 +68,10 @@ function countChanges(before: Layout, after: Layout): number {
  */
 function solve() {
   // Culling goes by the resting anchor, so a wobble never changes the input.
-  const input = cull.checked ? town.filter((place) => inView(anchorOf(place, scale))) : town;
+  const view = { ...corner, width: map.clientWidth, height: map.clientHeight };
+  const input = cull.checked
+    ? town.filter((place) => contains(view, anchorOf(place, scale)))
+    : town;
   const items = input.map((place) =>
     itemOf(place, scale, offsets.get(place.name) ?? REST, pinned.has(place.name)),
   );
@@ -117,10 +119,8 @@ function repeatShuffled(): void {
   show("#shuffled", `Shuffle ${counts.shuffles}: ${changes} of ${layout.size} changed`);
 }
 
-function inView({ x, y }: Point): boolean {
-  const left = x - corner.x;
-  const top = y - corner.y;
-  return left >= 0 && left < map.clientWidth && top >= 0 && top < map.clientHeight;
+function contains(rect: Rect, { x, y }: Point): boolean {
+  return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
 }
 
 function middle(): Point {
@@ -168,20 +168,17 @@ function zoomTo(next: number, around: Point): void {
 
 /** The place drawn under a point of the view, or the hidden one whose speck is near it. */
 function placeAt(view: Point): string | undefined {
-  const x = view.x + corner.x;
-  const y = view.y + corner.y;
+  const point = { x: view.x + corner.x, y: view.y + corner.y };
   let hit: string | undefined;
   for (const [name, { variant }] of solution.layout) {
-    if (!variant) continue;
-    const { x: left, y: top, width, height } = variant;
     // Only pinned places overlap, and the last one is drawn on top.
-    if (x >= left && x < left + width && y >= top && y < top + height) hit = name;
+    if (variant && contains(variant, point)) hit = name;
   }
   if (hit) return hit;
 
   let reach = SPECK_REACH;
   for (const { name, at } of hiddenPlaces(solution)) {
-    const distance = Math.hypot(at.x - x, at.y - y);
+    const distance = Math.hypot(at.x - point.x, at.y - point.y);
     if (distance > reach) continue;
     reach = distance;
     hit = name;
@@ -194,9 +191,8 @@ function explain(name: string): void {
   rankInputs[0]!.checked = true;
 }
 
-function setPinned(name: string, on: boolean): void {
-  if (on) pinned.add(name);
-  else pinned.delete(name);
+function togglePin(name: string): void {
+  if (!pinned.delete(name)) pinned.add(name);
   edit();
 }
 
@@ -206,7 +202,7 @@ function render(): void {
   const verdicts = FORMS.map((_, row) => verdictOf(solution, explained, row));
   const verdict = verdicts[rank]!;
   const rect = solution.items.get(explained)?.variants[rank];
-  draw(context!, { solution, scale, corner, explained: { rect, verdict } });
+  draw(context, { solution, scale, corner, explained: { rect, verdict } });
 
   zoom.ariaValueText = `${Math.round(scale * 100)}%`;
   show("#zoom-value", zoom.ariaValueText);
@@ -219,26 +215,8 @@ function render(): void {
   pin.checked = pinned.has(explained);
   const shown = solution.layout.get(explained);
   show("#state", shown ? (shown.variant?.form ?? "hidden") : "out of view");
-  for (const [row, each] of verdicts.entries()) show(`#verdict-${row}`, describe(each, row));
+  for (const [row, each] of verdicts.entries()) show(`#verdict-${row}`, each.text);
   show("#blockers", verdict.kind === "blocked" ? verdict.blockers.join(", ") : "none");
-}
-
-function describe(verdict: Verdict, rank: number): string {
-  switch (verdict.kind) {
-    case "absent":
-      return "not in the input";
-    case "pinned":
-      return rank === 0 ? "pinned, placed without checks" : "not tried, the first is pinned";
-    case "chosen":
-      return "chosen";
-    case "untried":
-      return "not tried, an earlier one fit";
-    case "blocked": {
-      const { blockers, threshold, upgrade } = verdict;
-      const sum = upgrade ? `gap ${solution.gap} + margin ${solution.margin}` : "gap";
-      return `blocked by ${blockers.length}, needs ${threshold} px (${sum})`;
-    }
-  }
 }
 
 zoom.addEventListener("input", () => zoomTo(zoom.valueAsNumber, middle()));
@@ -262,7 +240,7 @@ chooser.addEventListener("change", () => {
   centreOn(anchorOf(place, scale));
   reframe();
 });
-pin.addEventListener("change", () => setPinned(chooser.value, pin.checked));
+pin.addEventListener("change", () => togglePin(chooser.value));
 for (const input of rankInputs) input.addEventListener("change", render);
 
 const pointOf = (event: MouseEvent): Point => ({ x: event.offsetX, y: event.offsetY });
@@ -292,7 +270,7 @@ map.addEventListener("pointerup", (event) => {
   press = undefined;
   if (!name) return;
   explain(name);
-  setPinned(name, !pinned.has(name));
+  togglePin(name);
 });
 map.addEventListener("pointercancel", () => (press = undefined));
 

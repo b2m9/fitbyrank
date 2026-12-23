@@ -11,26 +11,29 @@ export interface Solution {
   readonly layout: Layout<Marker>;
 }
 
-/** Why a place did or didn't get one of its ranks. */
-export type Verdict =
-  | { readonly kind: "chosen" | "untried" | "pinned" | "absent" }
-  | {
-      readonly kind: "blocked";
-      readonly blockers: readonly string[];
-      readonly threshold: number;
-      /** Whether the threshold includes the margin. */
-      readonly upgrade: boolean;
-    };
+/** Why a place did or didn't get one of its ranks, with `text` for the panel. */
+export type Verdict = { readonly text: string } & (
+  | { readonly kind: "chosen" | "unchecked" }
+  | { readonly kind: "blocked"; readonly blockers: readonly string[]; readonly threshold: number }
+);
 
 export function verdictOf(solution: Solution, name: string, rank: number): Verdict {
   const { items, gap, margin, previous, layout } = solution;
   const selection = layout.get(name);
-  if (!selection) return { kind: "absent" };
-  if (items.get(name)?.pinned) return { kind: "pinned" };
+  if (!selection) return { kind: "unchecked", text: "not in the input" };
+  if (items.get(name)?.pinned) {
+    const text = rank === 0 ? "pinned, placed without checks" : "not tried, the first is pinned";
+    return { kind: "unchecked", text };
+  }
+  if (rank === selection.rank) return { kind: "chosen", text: "chosen" };
   const blockers = selection.blockedBy[rank];
-  if (!blockers) return { kind: rank === selection.rank ? "chosen" : "untried" };
+  if (!blockers) return { kind: "unchecked", text: "not tried, an earlier one fit" };
+
   const upgrade = rank < (previous.get(name)?.rank ?? 0);
-  return { kind: "blocked", blockers, threshold: upgrade ? gap + margin : gap, upgrade };
+  const threshold = upgrade ? gap + margin : gap;
+  const sum = upgrade ? `gap ${gap} + margin ${margin}` : "gap";
+  const text = `blocked by ${blockers.length}, needs ${threshold} px (${sum})`;
+  return { kind: "blocked", blockers, threshold, text };
 }
 
 export const FONT = "12px system-ui, sans-serif";
@@ -81,8 +84,8 @@ export function draw(context: CanvasRenderingContext2D, scene: Scene): void {
 /** The hidden places and where they are: the centre of the dot, the last form they tried. */
 export function* hiddenPlaces({ items, layout }: Solution): Generator<{ name: string; at: Point }> {
   for (const { id, variants } of items.values()) {
-    const dot = variants.at(-1);
-    if (!dot || layout.get(id)?.variant) continue;
+    if (layout.get(id)?.variant) continue;
+    const dot = variants.at(-1)!;
     yield { name: id, at: { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 } };
   }
 }
@@ -159,7 +162,6 @@ function drawExplained(
   }
   if (verdict.kind !== "chosen") context.setLineDash([5, 3]);
   outline(context, rect, EXPLAINED);
-  context.setLineDash([]);
 }
 
 /** Drawn inside the rectangle, so that it takes no more room than the layout gave it. */

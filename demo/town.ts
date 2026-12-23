@@ -31,7 +31,7 @@ export type Marker = Rect & { readonly form: (typeof FORMS)[number]; readonly pl
 
 export const WORLD = { width: 1400, height: 1000 };
 export const ICON = 18;
-export const DOT = 8;
+const DOT = 8;
 export const NAME_INSET = 4;
 
 const KINDS: readonly Kind[] = [
