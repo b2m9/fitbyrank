@@ -109,40 +109,95 @@ describe("laws", () => {
     );
   });
 
-  test("no return: on integers, a wobble within the margin never brings back a rank that was left", () => {
+  test("no return: an item re-enters a rank only after a pair both collided and cleared the margin", () => {
+    const step = fc.integer({ min: -20, max: 20 }).map((n) => n / 10);
+    const change = fc.record({ dx: step, dy: step, grow: step.map(Math.abs) });
+    fc.assert(
+      fc.property(scene, framesOf(change), ({ items, gap, margin }, frames) => {
+        const moved = frames.map((frame) =>
+          items.map((item, i) => {
+            const { dx, dy, grow } = frame[i]!;
+            const { variants } = translate(item, dx, dy);
+            return { ...item, variants: variants.map((v) => ({ ...v, width: v.width + grow })) };
+          }),
+        );
+        for (const { bounded } of returns(moved, gap, margin)) expect(bounded).toBe(false);
+      }),
+      fuzz,
+    );
+  });
+
+  test("no return, by distance: on integers, a wobble within the margin never brings back a rank", () => {
     const wobble = fc.integer({ min: 1, max: 3 }).chain((reach) => {
       const step = fc.integer({ min: -reach, max: reach });
-      const frame = fc.array(fc.tuple(step, step), { minLength: 14, maxLength: 14 });
       return fc.record({
         // Two rectangles that each move by up to `reach` per axis change their
         // separation by up to 4 * reach between their extremes.
         margin: fc.constant(4 * reach),
-        frames: fc.array(frame, { minLength: 2, maxLength: 12, size: "max" }),
+        frames: framesOf(fc.tuple(step, step)),
       });
     });
     fc.assert(
       fc.property(integerScene, wobble, ({ items, gap }, { margin, frames }) => {
-        let previous: Layout<Rect> = new Map();
-        const history = new Map<string, { above: string; rank: number; left: Set<number> }>();
-        for (const frame of frames) {
-          const moved = items.map((item, i) => translate(item, ...frame[i]!));
-          previous = declutter(moved, { gap, hysteresis: { previous, margin } });
-
-          let above = "";
-          for (const [id, { rank }] of previous) {
-            const seen = history.get(id);
-            if (seen?.above !== above) {
-              history.set(id, { above, rank, left: new Set() });
-            } else if (rank !== seen.rank) {
-              seen.left.add(seen.rank);
-              seen.rank = rank;
-              expect(seen.left).not.toContain(rank);
-            }
-            above += `${rank},`;
-          }
-        }
+        const moved = frames.map((frame) => items.map((item, i) => translate(item, ...frame[i]!)));
+        expect(returns(moved, gap, margin)).toEqual([]);
       }),
       fuzz,
     );
   });
 });
+
+/** Some frames, each with one change for every item a scene can hold. */
+function framesOf<T>(change: fc.Arbitrary<T>): fc.Arbitrary<T[][]> {
+  const frame = fc.array(change, { minLength: 14, maxLength: 14 });
+  return fc.array(frame, { minLength: 2, maxLength: 12, size: "max" });
+}
+
+/**
+ * Every time an item re-entered a rank it had left while the items above it
+ * kept theirs. `bounded` says that the condition of the law held until then: no
+ * pair of its variants and the rectangles above both collided and cleared.
+ */
+function returns(
+  frames: readonly (readonly Item[])[],
+  gap: number,
+  margin: number,
+): { id: string; rank: number; bounded: boolean }[] {
+  const found: { id: string; rank: number; bounded: boolean }[] = [];
+  const history = new Map<
+    string,
+    { above: string; rank: number; left: Set<number>; collided: Set<string>; cleared: Set<string> }
+  >();
+  let previous: Layout = new Map();
+
+  for (const items of frames) {
+    previous = declutter(items, { gap, hysteresis: { previous, margin } });
+    const variants = new Map(items.map((item) => [item.id, item.variants]));
+    const placed: [id: string, rect: Rect][] = [];
+    let above = "";
+    for (const [id, { rank, variant }] of previous) {
+      let seen = history.get(id);
+      if (seen?.above !== above) {
+        seen = { above, rank, left: new Set(), collided: new Set(), cleared: new Set() };
+        history.set(id, seen);
+      }
+      const { left, collided, cleared } = seen;
+      for (const [r, rect] of variants.get(id)!.entries()) {
+        for (const [other, blocker] of placed) {
+          if (collide(rect, blocker, gap)) collided.add(`${r} ${other}`);
+          if (!collide(rect, blocker, gap + margin)) cleared.add(`${r} ${other}`);
+        }
+      }
+      if (rank !== seen.rank) {
+        left.add(seen.rank);
+        seen.rank = rank;
+        if (left.has(rank)) {
+          found.push({ id, rank, bounded: ![...collided].some((pair) => cleared.has(pair)) });
+        }
+      }
+      if (variant) placed.push([id, variant]);
+      above += `${rank},`;
+    }
+  }
+  return found;
+}

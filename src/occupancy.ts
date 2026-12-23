@@ -63,7 +63,7 @@ export class Occupancy {
     }
   }
 
-  /** The id of every placed rectangle closer to `rect` than `threshold`, in placement order. */
+  /** The id of every placed rectangle that collides with `rect` at `threshold`, in placement order. */
   blockers(rect: Rect, threshold: number): string[] {
     const keys = this.#keys(rect, threshold);
     const candidates = keys

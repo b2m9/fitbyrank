@@ -47,16 +47,19 @@ export interface Selection<V extends Rect = Rect> {
 export type Layout<V extends Rect = Rect> = ReadonlyMap<string, Selection<V>>;
 
 export interface DeclutterOptions {
-  /** Distance to keep between placed rectangles, per axis. Defaults to 0. */
+  /**
+   * The `gap` of the collision rule: how far apart two placed rectangles have
+   * to be on at least one axis, up to rounding. Defaults to 0.
+   */
   readonly gap?: number;
 
   /**
    * Makes an item earn its way back up. A variant ranked above the item's
-   * previous rank must clear `gap + margin` instead of `gap`; holding a rank
-   * or dropping to a lower one needs only `gap`.
+   * previous rank must not collide at `gap + margin`; holding a rank or
+   * dropping to a lower one needs only `gap`.
    *
    * `previous` is usually the last layout. It is a hint: ids it lacks are
-   * unaffected, and any content yields a valid layout. Start from an empty map
+   * unaffected, and any numbers yield a valid layout. Start from an empty map
    * again when ranks change meaning, as with a different variant list.
    */
   readonly hysteresis?: {

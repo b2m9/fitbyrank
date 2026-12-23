@@ -86,10 +86,11 @@ function sceneOf({ coordinate, size, distance }: Numbers): fc.Arbitrary<Scene> {
       { requiredKeys: ["id", "variants"] },
     )
     .filter(({ pinned, variants }) => !pinned || variants.length > 0);
-  const entry = fc.record(
-    { item, previousRank: fc.integer({ min: 0, max: 5 }) },
-    { requiredKeys: ["item"] },
+  const previousRank = fc.oneof(
+    { weight: 9, arbitrary: fc.integer({ min: 0, max: 5 }) },
+    { weight: 1, arbitrary: fc.constantFrom(-1, 1.5, Infinity, NaN) },
   );
+  const entry = fc.record({ item, previousRank }, { requiredKeys: ["item"] });
 
   return fc
     .record({

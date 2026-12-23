@@ -7,9 +7,11 @@ import { validate } from "./validate.js";
  *
  * Items are resolved pinned first, then by descending priority, then by
  * ascending id; the order of the array is never consulted. Two rectangles
- * collide when they are closer than `gap` on both axes, so exactly `gap` apart
- * fits. An item with no variant left is hidden, which is the rank after its
- * last. Nothing is mutated or held between calls.
+ * collide when `a.x < b.x + b.width + gap` holds, as well as the same with `a`
+ * and `b` swapped, and both for `y` and `height`. In exact arithmetic that
+ * means closer than `gap` on both axes, so exactly `gap` apart fits. An item
+ * with no variant left is hidden, which is the rank after its last. Nothing is
+ * mutated or held between calls.
  *
  * @throws RangeError for a duplicate id, a non-finite priority, coordinate,
  * size, gap or margin, a negative size, gap or margin, and a pinned item with
@@ -20,7 +22,7 @@ export function declutter<const I extends Item>(
   options: DeclutterOptions = {},
 ): Layout<I["variants"][number]> {
   const { gap = 0, hysteresis } = options;
-  const margin = hysteresis?.margin ?? 0;
+  const margin = hysteresis ? hysteresis.margin : 0;
   validate(items, gap, margin);
 
   const upgradeGap = gap + margin;

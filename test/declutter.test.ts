@@ -125,6 +125,7 @@ describe("invalid input", () => {
     ["non-finite gap", [], { gap: Infinity }, "gap"],
     ["negative margin", [], { hysteresis: { previous, margin: -1 } }, "margin"],
     ["non-finite margin", [], { hysteresis: { previous, margin: NaN } }, "margin"],
+    ["missing margin", [], { hysteresis: { previous } as never }, "margin"],
     [
       "a variant that would never be reached",
       [{ id: "a", variants: [fine, { ...fine, width: NaN }] }],

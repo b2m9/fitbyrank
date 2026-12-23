@@ -36,7 +36,7 @@ affect performance.
   layout, so an invalid variant that would never be reached still throws.
 - **Upgrades need the margin, holding never does.** A variant ranked above the
   previous rank must clear `gap + margin`; the previous rank and those below it
-  need only `gap`. `previous` is a hint, so no content of it may throw or yield
+  need only `gap`. `previous` is a hint, so no number in it may throw or yield
   an invalid layout.
 - **Blockers are complete and in resolution order.** `blockedBy` has one list
   per rejected rank, with every placed item that collides, not the first found.
