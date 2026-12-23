@@ -60,7 +60,7 @@ a.x < b.x + b.width + gap &&
 
 evaluated in JavaScript numbers exactly as written. The comparisons decide, not the distances they stand for: where a sum rounds, a pair on or near a threshold can go either way.
 
-In **exact arithmetic**, which here means that every coordinate, size, threshold and sum along the way is a [safe integer](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger), the rule does read as distances. Two rectangles then collide when they are closer than `gap` on both axes. Those exactly `gap` apart fit, and so do touching ones at the default gap of 0. A rectangle with no size collides when it lies strictly inside another. Rectangles, `gap` and `margin` in whole pixels meet the condition unless a sum leaves the safe range.
+In **exact arithmetic**, which here means that every coordinate, size, threshold and sum along the way is a [safe integer](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger), the rule does read as distances. Two rectangles then collide when they are closer than `gap` on both axes, so touching ones fit at the default gap of 0. A rectangle with no size collides when it lies strictly inside another.
 
 An item with `pinned: true` always gets its first variant, whatever it overlaps. Pinned items may overlap each other, and they block everything else, so a pinned item also serves as an obstacle: a legend, a toolbar, a selected marker.
 

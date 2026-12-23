@@ -9,8 +9,7 @@ import { validate } from "./validate.js";
  * ascending id; the order of the array is never consulted. Two rectangles
  * collide when `a.x < b.x + b.width + gap` holds, as well as the same with `a`
  * and `b` swapped, and both for `y` and `height`. While every number and sum
- * in it is a safe integer, that means closer than `gap` on both axes, so
- * exactly `gap` apart fits; elsewhere rounding can tip such a pair. An item
+ * in it is a safe integer, that means closer than `gap` on both axes. An item
  * with no variant left is hidden, which is the rank after its last. Nothing is
  * mutated or held between calls.
  *

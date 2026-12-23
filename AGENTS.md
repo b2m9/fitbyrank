@@ -44,8 +44,8 @@ affect performance.
   read as distances only while every coordinate, size, threshold and sum is a
   safe integer; whole pixels alone are not enough. The README defines this once,
   under the rule. Anything said in distances, there or in a comment, such as
-  exactly `gap` apart fits, translation and the distance form of no return,
-  carries that condition. Never promise that a layout is free of flicker.
+  translation and the distance form of no return, carries that condition. Never
+  promise that a layout is free of flicker.
 - **The model stays in step with the rules.** A semantic change updates the
   README, `test/model.ts` and the generators with the code. The model is
   written from the README and shares no code with `src`.
