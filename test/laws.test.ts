@@ -42,7 +42,7 @@ describe("laws", () => {
     );
   });
 
-  test("separation: no two placed rectangles are closer than gap, unless both are pinned", () => {
+  test("separation: no two placed rectangles collide at gap, unless both are pinned", () => {
     fc.assert(
       fc.property(scene, (scene) => {
         const layout = declutter(scene.items, options(scene));

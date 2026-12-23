@@ -40,9 +40,12 @@ affect performance.
   an invalid layout.
 - **Blockers are complete and in resolution order.** `blockedBy` has one list
   per rejected rank, with every placed item that collides, not the first found.
-- **Laws state their arithmetic.** A guarantee that needs exact sums says so.
-  Do not promise distances or translation for fractions, or that a layout is
-  free of flicker.
+- **Distances need exact arithmetic.** The comparisons are the rule, and they
+  read as distances only while every coordinate, size, threshold and sum is a
+  safe integer; whole pixels alone are not enough. The README defines this once,
+  under the rule. Anything said in distances, there or in a comment, such as
+  exactly `gap` apart fits, translation and the distance form of no return,
+  carries that condition. Never promise that a layout is free of flicker.
 - **The model stays in step with the rules.** A semantic change updates the
   README, `test/model.ts` and the generators with the code. The model is
   written from the README and shares no code with `src`.

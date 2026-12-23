@@ -8,8 +8,9 @@ import { validate } from "./validate.js";
  * Items are resolved pinned first, then by descending priority, then by
  * ascending id; the order of the array is never consulted. Two rectangles
  * collide when `a.x < b.x + b.width + gap` holds, as well as the same with `a`
- * and `b` swapped, and both for `y` and `height`. In exact arithmetic that
- * means closer than `gap` on both axes, so exactly `gap` apart fits. An item
+ * and `b` swapped, and both for `y` and `height`. While every number and sum
+ * in it is a safe integer, that means closer than `gap` on both axes, so
+ * exactly `gap` apart fits; elsewhere rounding can tip such a pair. An item
  * with no variant left is hidden, which is the rank after its last. Nothing is
  * mutated or held between calls.
  *
@@ -57,6 +58,6 @@ function byPrecedence(a: Item, b: Item): number {
     Number(b.pinned ?? false) - Number(a.pinned ?? false) ||
     (b.priority ?? 0) - (a.priority ?? 0) ||
     // Code units, not localeCompare, whose answer depends on the machine.
-    (a.id < b.id ? -1 : 1)
+    Number(a.id > b.id) - Number(a.id < b.id)
   );
 }

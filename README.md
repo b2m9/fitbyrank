@@ -5,7 +5,7 @@ Strict ranked decluttering: **every item gets its best variant that fits, and ev
 A label in a crowded view rarely has to choose between shown and hidden. It can fall back to an icon, then to a dot, and only then disappear. `variant-declutter` takes items with a priority and a ranked list of rectangles, and picks one rank for each:
 
 ```ts
-import { declutter, type Item, type Rect } from "@b2m9/variant-declutter";
+import { declutter, type Item, type Layout, type Rect } from "@b2m9/variant-declutter";
 
 type Marker = Rect &
   ({ readonly kind: "label"; readonly text: string } | { readonly kind: "icon" | "dot" });
@@ -58,7 +58,9 @@ a.x < b.x + b.width + gap &&
   b.y < a.y + a.height + gap;
 ```
 
-evaluated in JavaScript numbers exactly as written. As long as the sums are exact, as they are for whole pixels, two rectangles collide when they are closer than `gap` on both axes. Those exactly `gap` apart fit, and so do touching ones at the default gap of 0. A rectangle with no size collides when it lies strictly inside another. With fractions, rounding can tip a pair that sits on a threshold either way.
+evaluated in JavaScript numbers exactly as written. The comparisons decide, not the distances they stand for: where a sum rounds, a pair on or near a threshold can go either way.
+
+In **exact arithmetic**, which here means that every coordinate, size, threshold and sum along the way is a [safe integer](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger), the rule does read as distances. Two rectangles then collide when they are closer than `gap` on both axes. Those exactly `gap` apart fit, and so do touching ones at the default gap of 0. A rectangle with no size collides when it lies strictly inside another. Rectangles, `gap` and `margin` in whole pixels meet the condition unless a sum leaves the safe range.
 
 An item with `pinned: true` always gets its first variant, whatever it overlaps. Pinned items may overlap each other, and they block everything else, so a pinned item also serves as an obstacle: a legend, a toolbar, a selected marker.
 
@@ -103,7 +105,7 @@ function frame(items: readonly Item<Marker>[]) {
 
 A variant ranked above the item's previous rank now has to clear `gap + margin`, which means not colliding by the rule above with that sum as the gap. Holding a rank, or dropping to a lower one, still needs only `gap`. An item without a previous rank is unaffected.
 
-The price is history. A layout that builds on an earlier one can differ from a fresh one over the same items, and a blocked item may stay down next to visible free space until it has the full `gap + margin`. `previous` is only a hint, so any numbers in it give a valid layout, but start again from an empty map when ranks change meaning, as with a different variant list.
+The price is history. A layout that builds on an earlier one can differ from a fresh one over the same items, and a blocked item may stay down next to visible free space until it clears `gap + margin`. `previous` is only a hint, so any numbers in it give a valid layout, but start again from an empty map when ranks change meaning, as with a different variant list.
 
 ## Guarantees
 
@@ -116,12 +118,10 @@ Each of these is tested as a property over generated scenes, next to a compariso
 - **Fixed point.** Passing a layout back as `previous` over the same items and options keeps every rank. The lists in `blockedBy` may grow, since the margin applies to them.
 - **No return.** Take consecutive calls that each receive the last layout, with the same items, priorities, pins, variant lists, `gap` and `margin`, where only rectangles change. While the items before an item keep their ranks, that item never re-enters a rank it left, provided no pair of one of its variants and a rectangle placed before it both collides at `gap` in one of the calls and clears `gap + margin` in another.
 
-Two more hold in exact arithmetic, where every coordinate, size, threshold and sum along the way is a safe integer:
+Two more are about distances, so they are guaranteed only in [exact arithmetic](#how-a-decision-is-made):
 
 - **Translation.** Moving every rectangle by the same offset changes no rank.
 - **No return, by distance.** The condition above holds when the separation of each such pair varies by at most `margin` over all the calls. Separation is the larger of the two per-axis distances, negative when the rectangles overlap. If sizes don't change and every rectangle stays within `w` of a fixed position on each axis, a margin of `4 * w` is enough.
-
-Round to whole pixels if you rely on these two.
 
 Not guaranteed: removing a high-priority item can make a lower one worse. The space it frees may go to an item in between, whose better variant then blocks the lower one.
 

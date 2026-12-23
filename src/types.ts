@@ -47,10 +47,7 @@ export interface Selection<V extends Rect = Rect> {
 export type Layout<V extends Rect = Rect> = ReadonlyMap<string, Selection<V>>;
 
 export interface DeclutterOptions {
-  /**
-   * The `gap` of the collision rule: how far apart two placed rectangles have
-   * to be on at least one axis, up to rounding. Defaults to 0.
-   */
+  /** The `gap` in the collision rule that `declutter` documents. Defaults to 0. */
   readonly gap?: number;
 
   /**
