@@ -1,5 +1,5 @@
 import { declutter, type Layout } from "../src/index.js";
-import { draw, FONT, hiddenPlaces, type Solution, verdictOf } from "./draw.js";
+import { draw, FONT, hiddenPlaces, type Solution, type Verdict, verdictOf } from "./draw.js";
 import { anchorOf, buildTown, FORMS, itemOf, type Marker, type Point, WORLD } from "./town.js";
 
 const WOBBLE_INTERVAL = 100;
@@ -203,9 +203,13 @@ function setPinned(name: string, on: boolean): void {
 function render(): void {
   const explained = chooser.value;
   const rank = rankInputs.findIndex((input) => input.checked);
-  draw(context!, { solution, scale, corner, explained: { name: explained, rank } });
+  const verdicts = FORMS.map((_, row) => verdictOf(solution, explained, row));
+  const verdict = verdicts[rank]!;
+  const rect = solution.items.get(explained)?.variants[rank];
+  draw(context!, { solution, scale, corner, explained: { rect, verdict } });
 
-  show("#zoom-value", `${Math.round(scale * 100)}%`);
+  zoom.ariaValueText = `${Math.round(scale * 100)}%`;
+  show("#zoom-value", zoom.ariaValueText);
   show("#gap-value", `${solution.gap} px`);
   show("#margin-value", `${solution.margin} px`);
   show("#with-margin", counts.withMargin.toLocaleString("en"));
@@ -215,13 +219,11 @@ function render(): void {
   pin.checked = pinned.has(explained);
   const shown = solution.layout.get(explained);
   show("#state", shown ? (shown.variant?.form ?? "hidden") : "out of view");
-  for (const row of FORMS.keys()) show(`#verdict-${row}`, describe(explained, row));
-  const verdict = verdictOf(solution, explained, rank);
+  for (const [row, each] of verdicts.entries()) show(`#verdict-${row}`, describe(each, row));
   show("#blockers", verdict.kind === "blocked" ? verdict.blockers.join(", ") : "none");
 }
 
-function describe(name: string, rank: number): string {
-  const verdict = verdictOf(solution, name, rank);
+function describe(verdict: Verdict, rank: number): string {
   switch (verdict.kind) {
     case "absent":
       return "not in the input";

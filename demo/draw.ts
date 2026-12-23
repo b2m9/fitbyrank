@@ -56,7 +56,8 @@ export interface Scene {
   readonly scale: number;
   /** What the top left of the view shows. Only drawing uses it, never the layout. */
   readonly corner: Point;
-  readonly explained: { readonly name: string; readonly rank: number };
+  /** The selected form of the explained place, absent when the place is not in the input. */
+  readonly explained: { readonly rect: Rect | undefined; readonly verdict: Verdict };
 }
 
 export function draw(context: CanvasRenderingContext2D, scene: Scene): void {
@@ -71,10 +72,10 @@ export function draw(context: CanvasRenderingContext2D, scene: Scene): void {
 
   context.setTransform(ratio, 0, 0, ratio, -ratio * corner.x, -ratio * corner.y);
   for (const { at } of hiddenPlaces(solution)) drawSpeck(context, at);
-  for (const [name, { variant }] of solution.layout) {
-    if (variant) drawMarker(context, variant, solution.items.get(name)?.pinned === true);
+  for (const { variant } of solution.layout.values()) {
+    if (variant) drawMarker(context, variant);
   }
-  drawExplained(context, solution, explained.name, explained.rank);
+  if (explained.rect) drawExplained(context, solution.layout, explained.rect, explained.verdict);
 }
 
 /** The hidden places and where they are: the centre of the dot, the last form they tried. */
@@ -106,7 +107,7 @@ function drawSpeck(context: CanvasRenderingContext2D, { x, y }: Point): void {
   context.fill();
 }
 
-function drawMarker(context: CanvasRenderingContext2D, marker: Marker, pinned: boolean): void {
+function drawMarker(context: CanvasRenderingContext2D, marker: Marker): void {
   const { form, place, x, y, width, height } = marker;
   if (form !== "icon" && form !== "dot") {
     context.fillStyle = "#fff";
@@ -134,19 +135,14 @@ function drawMarker(context: CanvasRenderingContext2D, marker: Marker, pinned: b
     context.textBaseline = "middle";
     context.fillText(place.kind.letter, iconX + ICON / 2, y + ICON / 2 + 0.5);
   }
-  if (pinned) outline(context, marker, INK);
 }
 
 function drawExplained(
   context: CanvasRenderingContext2D,
-  solution: Solution,
-  name: string,
-  rank: number,
+  layout: Layout<Marker>,
+  rect: Rect,
+  verdict: Verdict,
 ): void {
-  const rect = solution.items.get(name)?.variants[rank];
-  if (!rect) return;
-  const verdict = verdictOf(solution, name, rank);
-
   if (verdict.kind === "blocked") {
     const { threshold } = verdict;
     context.fillStyle = `${EXPLAINED}2e`;
@@ -157,7 +153,7 @@ function drawExplained(
       rect.height + 2 * threshold,
     );
     for (const blocker of verdict.blockers) {
-      const placed = solution.layout.get(blocker)?.variant;
+      const placed = layout.get(blocker)?.variant;
       if (placed) outline(context, placed, INK);
     }
   }
