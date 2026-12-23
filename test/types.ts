@@ -48,10 +48,6 @@ export const inline: Layout<
   },
 ]);
 
-// A layout feeds the next call.
-let layout: Layout<Marker> = new Map();
-layout = declutter(items, { hysteresis: { previous: layout, margin: 4 } });
-
 export const misspelled = [
   // @ts-expect-error `pined` is not a field of Item
   { id: "a", pined: true, variants: [{ ...rect, kind: "dot", radius: 5 }] },

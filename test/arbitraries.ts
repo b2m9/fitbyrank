@@ -25,6 +25,9 @@ export const fuzz: { readonly numRuns: number; readonly seed?: number } = {
   ...(seed === undefined ? {} : { seed }),
 };
 
+/** The most items a scene can hold. */
+export const maxItems = 14;
+
 export interface Scene {
   readonly items: readonly Item[];
   readonly gap: number;
@@ -96,7 +99,7 @@ function sceneOf({ coordinate, size, distance }: Numbers): fc.Arbitrary<Scene> {
     .record({
       entries: fc.uniqueArray(entry, {
         selector: ({ item }) => item.id,
-        maxLength: 14,
+        maxLength: maxItems,
         size: "max",
       }),
       gap: distance,

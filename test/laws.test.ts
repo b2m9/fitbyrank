@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 import { declutter, type Item, type Layout, type Rect } from "../src/index.js";
-import { fuzz, integerScene, options, scene } from "./arbitraries.js";
+import { fuzz, integerScene, maxItems, options, scene } from "./arbitraries.js";
 import { collide, model } from "./model.js";
 
 const ranks = (layout: Layout) => [...layout].map(([id, { rank }]) => [id, rank]);
@@ -75,7 +75,7 @@ describe("laws", () => {
 
   test("locality: a selection depends only on the items above it", () => {
     fc.assert(
-      fc.property(scene, fc.nat({ max: 14 }), (scene, count) => {
+      fc.property(scene, fc.nat({ max: maxItems }), (scene, count) => {
         const layout = [...declutter(scene.items, options(scene))];
         const above = new Set(layout.slice(0, count).map(([id]) => id));
         const items = scene.items.filter(({ id }) => above.has(id));
@@ -149,7 +149,7 @@ describe("laws", () => {
 
 /** Some frames, each with one change for every item a scene can hold. */
 function framesOf<T>(change: fc.Arbitrary<T>): fc.Arbitrary<T[][]> {
-  const frame = fc.array(change, { minLength: 14, maxLength: 14 });
+  const frame = fc.array(change, { minLength: maxItems, maxLength: maxItems });
   return fc.array(frame, { minLength: 2, maxLength: 12, size: "max" });
 }
 
