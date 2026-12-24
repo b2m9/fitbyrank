@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import {
   cpSync,
   mkdirSync,
@@ -151,10 +152,8 @@ const env = { ...process.env, FUZZ_SEED: "1", NODE_OPTIONS: "--max-old-space-siz
 async function test(directory: string): Promise<"pass" | "fail" | "crash"> {
   const report = join(directory, "report.json");
   rmSync(report, { force: true });
-  const code = await new Promise((resolve, reject) => {
-    const tests = spawn("sh", ["-c", COMMAND], { cwd: directory, env, stdio: "ignore" });
-    tests.on("error", reject).on("close", resolve);
-  });
+  const tests = spawn("sh", ["-c", COMMAND], { cwd: directory, env, stdio: "ignore" });
+  const [code] = await once(tests, "close");
   if (code === 0) return "pass";
   // Only a failed test has noticed something. A crash exits with the same code,
   // and leaves no report or a part of one.
