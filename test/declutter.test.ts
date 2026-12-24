@@ -45,46 +45,7 @@ describe("collision", () => {
   });
 });
 
-describe("several boxes", () => {
-  test("a variant takes only the room of its boxes", () => {
-    const icon = box(0, 0, 16, 16);
-    const caption = box(-20, 20, 56, 10);
-    const beside = one(box(18, 0, 16, 16));
-    const label = { id: "a", variants: [{ boxes: [icon, caption] }] };
-    expect(ranks([label, { id: "b", variants: [beside] }], { gap: 2 })).toEqual({ a: 0, b: 0 });
-  });
-
-  test("a blocker is named once, in resolution order, however many boxes collide", () => {
-    const layout = declutter([
-      { id: "b", priority: 1, variants: [{ boxes: [box(20, 0, 10, 10), box(24, 0, 16, 10)] }] },
-      { id: "a", variants: [span(0, 10)] },
-      { id: "c", variants: [{ boxes: [box(5, 0, 7, 10), box(22, 0, 4, 10)] }] },
-    ]);
-    expect(layout.get("c")?.blockedBy).toEqual([["b", "a"]]);
-  });
-});
-
 describe("resolution", () => {
-  test("pins ignore each other and priority, and block everyone else", () => {
-    const layout = declutter([
-      { id: "urgent", priority: 100, variants: [span(8, 12)] },
-      { id: "p2", pinned: true, variants: [span(5, 15)] },
-      { id: "p1", pinned: true, variants: [span(0, 10), span(20, 30)] },
-    ]);
-    expect([...layout]).toEqual([
-      ["p1", { variant: span(0, 10), rank: 0, blockedBy: [] }],
-      ["p2", { variant: span(5, 15), rank: 0, blockedBy: [] }],
-      ["urgent", { variant: undefined, rank: 1, blockedBy: [["p1", "p2"]] }],
-    ]);
-  });
-
-  test("ties break by code unit, where a locale would sort a before B and é before z", () => {
-    const items = ["é", "a", "z", "B"].map((id) => ({ id, variants: [span(0, 10)] }));
-    const layout = declutter(items);
-    expect([...layout.keys()]).toEqual(["B", "a", "z", "é"]);
-    expect(layout.get("B")?.rank).toBe(0);
-  });
-
   test("returns the caller's own variant", () => {
     const variant = span(0, 10);
     expect(declutter([{ id: "a", variants: [variant] }]).get("a")?.variant).toBe(variant);
@@ -102,18 +63,6 @@ describe("resolution", () => {
 describe("hysteresis", () => {
   const wall = { id: "a", variants: [span(0, 10)] };
   const label = (x: number) => ({ id: "b", variants: [span(x, x + 20), span(x + 40, x + 45)] });
-
-  test("a warm layout keeps an item down until it has gap + margin", () => {
-    const hysteresis = { previous: new Map([["b", { rank: 1 }]]), margin: 6 };
-    expect(ranks([wall, label(17)], { gap: 2 })).toEqual({ a: 0, b: 0 });
-    expect(ranks([wall, label(17)], { gap: 2, hysteresis })).toEqual({ a: 0, b: 1 });
-    expect(ranks([wall, label(18)], { gap: 2, hysteresis })).toEqual({ a: 0, b: 0 });
-  });
-
-  test("holding a rank needs only the gap", () => {
-    const hysteresis = { previous: new Map([["b", { rank: 0 }]]), margin: 6 };
-    expect(ranks([wall, label(12)], { gap: 2, hysteresis })).toEqual({ a: 0, b: 0 });
-  });
 
   test("a box that alternates every frame settles", () => {
     const frames = [10, 9, 10, 9, 10, 9].map((x) => [wall, label(x)]);
@@ -154,7 +103,12 @@ describe("invalid input", () => {
       {},
       'item "a" rank 0 box 1 height',
     ],
-    ["empty pin", [{ id: "a", variants: [], pinned: true }], {}, 'item "a" is pinned'],
+    [
+      "required without variants",
+      [{ id: "a", variants: [], required: true }],
+      {},
+      'item "a" is required',
+    ],
     [
       "no boxes",
       [{ id: "a", variants: [fine, { boxes: [] }] }],

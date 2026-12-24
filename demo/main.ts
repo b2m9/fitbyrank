@@ -24,7 +24,7 @@ const shuffle = element("#shuffle", HTMLButtonElement);
 const wobble = element("#wobble", HTMLInputElement);
 const cull = element("#cull", HTMLInputElement);
 const chooser = element("#place", HTMLSelectElement);
-const pin = element("#pin", HTMLInputElement);
+const requirement = element("#required", HTMLInputElement);
 const rankInputs = FORMS.map((_, rank) => element(`#rank-${rank}`, HTMLInputElement));
 
 function show(selector: string, text: string): void {
@@ -39,7 +39,7 @@ let scale = zoom.valueAsNumber;
 /** The point of the zoomed town at the top left of the view, in whole pixels. */
 let corner: Point = { x: 0, y: 0 };
 let offsets: ReadonlyMap<string, Point> = new Map();
-const pinned = new Set<string>();
+const required = new Set<string>();
 
 let solution: Solution = {
   items: new Map(),
@@ -73,7 +73,7 @@ function solve() {
     ? town.filter((place) => contains(view, anchorOf(place, scale)))
     : town;
   const items = input.map((place) =>
-    itemOf(place, scale, offsets.get(place.name) ?? REST, pinned.has(place.name)),
+    itemOf(place, scale, offsets.get(place.name) ?? REST, required.has(place.name)),
   );
   const call = { gap: gap.valueAsNumber, margin: margin.valueAsNumber, previous: solution.layout };
   const layout = declutter(items, { gap: call.gap, hysteresis: call });
@@ -180,7 +180,7 @@ function placeAt(view: Point): string | undefined {
   const point = { x: view.x + corner.x, y: view.y + corner.y };
   let hit: string | undefined;
   for (const [name, { variant }] of solution.layout) {
-    // Only pinned places overlap, and the last one is drawn on top.
+    // Only required places overlap, and the last one is drawn on top.
     if (variant && contains(variant.boxes[0], point)) hit = name;
   }
   if (hit) return hit;
@@ -200,8 +200,8 @@ function explain(name: string): void {
   rankInputs[0]!.checked = true;
 }
 
-function togglePin(name: string): void {
-  if (!pinned.delete(name)) pinned.add(name);
+function toggleRequired(name: string): void {
+  if (!required.delete(name)) required.add(name);
   edit();
 }
 
@@ -221,11 +221,12 @@ function render(): void {
   show("#without-margin", counts.withoutMargin.toLocaleString("en"));
   show("#panning", counts.panning.toLocaleString("en"));
 
-  pin.checked = pinned.has(explained);
+  requirement.checked = required.has(explained);
   const shown = solution.layout.get(explained);
   show("#state", shown ? (shown.variant?.form ?? "hidden") : "out of view");
   for (const [row, each] of verdicts.entries()) show(`#verdict-${row}`, each.text);
-  show("#blockers", verdict.kind === "blocked" ? verdict.blockers.join(", ") : "none");
+  show("#blockers", verdict.blockers.join(", ") || "none");
+  show("#within-margin", verdict.withinMargin.join(", ") || "none");
 }
 
 zoom.addEventListener("input", () => zoomTo(zoom.valueAsNumber, middle()));
@@ -249,7 +250,7 @@ chooser.addEventListener("change", () => {
   centreOn(anchorOf(place, scale));
   reframe();
 });
-pin.addEventListener("change", () => togglePin(chooser.value));
+requirement.addEventListener("change", () => toggleRequired(chooser.value));
 for (const input of rankInputs) input.addEventListener("change", render);
 
 const pointOf = (event: MouseEvent): Point => ({ x: event.offsetX, y: event.offsetY });
@@ -279,7 +280,7 @@ map.addEventListener("pointerup", (event) => {
   press = undefined;
   if (!name) return;
   explain(name);
-  togglePin(name);
+  toggleRequired(name);
 });
 map.addEventListener("pointercancel", () => (press = undefined));
 

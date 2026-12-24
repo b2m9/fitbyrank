@@ -1,10 +1,10 @@
 # @b2m9/fitbyrank
 
-Strict ranked decluttering: **every item gets its best variant that fits, and every rejected variant names what blocked it.**
+Strict ranked decluttering: **every item gets its best variant that fits, required ones are never hidden, and every rejected variant names what stood in its way.**
 
 ![A town map with 300 places, shown as names, icons and dots without overlaps. Beside it, a panel sets zoom, gap and margin and explains why one place is hidden.](docs/demo.png)
 
-`pnpm vp run demo` opens this map locally. Shuffle the list, wobble every place, cull before solving or pin a place, and see how many ranks change. For a shuffle, the panel also counts the changes when places are served in list order instead, after any pinned ones. Pick any place to see which of its forms was chosen, and what blocked the ones before it.
+`pnpm vp run demo` opens this map locally. Shuffle the list, wobble every place, cull before solving or require a place, and see how many ranks change. For a shuffle, the panel also counts the changes when places are served in list order instead, after any required ones. Pick any place to see which of its forms was chosen, and what blocked the ones before it.
 
 A label in a crowded view rarely has to choose between shown and hidden. It can fall back to an icon, then to a dot, and only then disappear. `fitbyrank` takes items with a priority and a ranked list of variants, and picks one rank for each:
 
@@ -58,9 +58,9 @@ It is a pure function with no dependencies. It doesn't measure, draw or generate
 
 ## How a decision is made
 
-Items are resolved one at a time, in this order: pinned items first, then higher `priority` (default 0), then ascending `id` by UTF-16 code unit. The order of the array is never consulted.
+Items are resolved one at a time, in this order: required items first, then higher `priority` (default 0), then ascending `id` by UTF-16 code unit. The order of the array is never consulted.
 
-Each item gets the first of its variants that collides with nothing placed before it. If none is left, the item is hidden.
+Each item gets the first of its variants that collides with nothing placed before it. If none is left, the item is hidden, unless it is required.
 
 A variant takes the room of its `boxes`, one rectangle or several, so an icon with a caption below it leaves the space beside the icon free. Boxes of one variant may overlap each other. Two variants collide when any box of one collides with any box of the other, and two boxes collide when
 
@@ -75,11 +75,11 @@ evaluated in JavaScript numbers exactly as written. The comparisons decide, not 
 
 In **exact arithmetic**, which here means that every coordinate, size, threshold and sum along the way is a [safe integer](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger), the rule does read as distances. Two boxes then collide when they are closer than `gap` on both axes, so touching ones fit at the default gap of 0. A box with no size collides when it lies strictly inside another.
 
-An item with `pinned: true` always gets its first variant, whatever it overlaps. Pinned items may overlap each other, and they block everything else, so a pinned item also serves as an obstacle: a legend, a toolbar, a selected marker.
+An item with `required: true` is never hidden. Like any other it takes its first variant that fits, but when none does, it takes its last one, whatever that collides with. Required items are resolved before all others, so they collide only with each other. With a single variant, a required item is an obstacle that everything not required avoids: a legend or a toolbar. With several, it is a selected marker that shrinks before it overlaps and never disappears.
 
 Selection is greedy. Priority wins predictably, at a price: one large item can hide several small ones, so a packing algorithm may show more.
 
-Invalid input throws a `RangeError` that names the option or item at fault, and the rank and the box if it is one of the item's boxes: a duplicate id, a priority, coordinate, size, gap or margin that is not finite, a negative size, gap or margin, a variant with no boxes, or a pinned item with no variants. Everything is checked before anything is selected, so whether a call throws never depends on the layout.
+Invalid input throws a `RangeError` that names the option or item at fault, and the rank and the box if it is one of the item's boxes: a duplicate id, a priority, coordinate, size, gap or margin that is not finite, a negative size, gap or margin, a variant with no boxes, or a required item with no variants. Everything is checked before anything is selected, so whether a call throws never depends on the layout.
 
 ## Reading a decision
 
@@ -87,24 +87,28 @@ Invalid input throws a `RangeError` that names the option or item at fault, and 
 
 - `variant`: your object, or `undefined` when the item is hidden;
 - `rank`: its index in `variants`, where `variants.length` means hidden;
-- `blockedBy`: for each rejected rank, the ids of all the placed items it collided with, each once, in resolution order.
+- `rejected`: one entry for each rank before the chosen one, in order. `blockers` are the ids of all items placed before it that it collided with at `gap`. `withinMargin` are those it cleared at `gap` but not at `gap + margin`, and is always empty for a rank that did not need the [margin](#keeping-it-stable). Empty `blockers` mean that only the margin held that rank back;
+- `overlaps`: the ids of all items placed before it that the chosen variant collides with at `gap`. Only a required item that fits nowhere has any, so two items that collide are named once, by the later one.
+
+Every list names an id once, in resolution order.
 
 ```ts
 layout.get("bench");
 // {
 //   variant: undefined,
 //   rank: 3,
-//   blockedBy: [
-//     ["harbour", "station", "kiosk"], // the label
-//     ["station", "kiosk"], // the icon
-//     ["station", "kiosk"], // the dot
+//   rejected: [
+//     { blockers: ["harbour", "station", "kiosk"], withinMargin: [] }, // the label
+//     { blockers: ["station", "kiosk"], withinMargin: [] }, // the icon
+//     { blockers: ["station", "kiosk"], withinMargin: [] }, // the dot
 //   ],
+//   overlaps: [],
 // }
 ```
 
-The demo draws the same record. This place is hidden, and the selected form is the dashed rectangle. The shaded halo is as wide as the threshold that applied to it, and the outlined places are its blockers:
+The demo draws the same record. This place is hidden, and the selected form is the dashed rectangle. The outlined places are the ones that rejected it, and the shaded halo is as wide as the gap, or the gap and the margin where the margin was what some of them were within:
 
-![A dashed rectangle with a shaded halo around it on the map. The halo reaches into four outlined places, and the panel lists the same four as blockers.](docs/explain.png)
+![A dashed rectangle with a shaded halo around it on the map. The halo reaches into four outlined places. The panel names three of them as closer than the gap and the fourth as only within the margin.](docs/explain.png)
 
 ## Keeping it stable
 
@@ -120,7 +124,9 @@ function frame(items: readonly Item<Marker>[]) {
 }
 ```
 
-A variant ranked above the item's previous rank now has to clear `gap + margin`, which means not colliding by the rule above with that sum as the gap. Holding a rank, or dropping to a lower one, still needs only `gap`. An item without a previous rank is unaffected.
+A variant ranked above the item's previous rank (`rank < previous.get(id).rank`) now has to clear `gap + margin`, which means not colliding by the rule above with that sum as the gap. Holding a rank, or dropping to a lower one, still needs only `gap`. Only an item that is not required and has a previous rank ever needs the margin.
+
+Required items ignore the margin, because holding one back could force it, or one after it, into a collision that a better variant avoids. The price is that one with several variants can change rank whenever things move, and the items after it with it. Give it a single variant if it has to keep still.
 
 The price is history. A layout that builds on an earlier one can differ from a fresh one over the same items, and a blocked item may stay down next to visible free space until it clears `gap + margin`. `previous` is only a hint, so any numbers in it give a valid layout, but start again from an empty map when ranks change meaning, as with a different variant list.
 
@@ -129,11 +135,12 @@ The price is history. A layout that builds on an earlier one can differ from a f
 Each of these is tested as a property over generated scenes, next to a comparison with a [reference model](test/model.ts) that follows the rules above without a spatial index.
 
 - **Permutation.** Any order of the same items gives the same layout, iteration order included.
-- **Separation.** No two placed variants collide at `gap`, unless both items are pinned.
-- **First fit.** `rank` equals `blockedBy.length`, and every list in `blockedBy` is complete and not empty.
+- **Separation.** Two placed variants collide at `gap` only when both items are required, and then the later one names the earlier in `overlaps`.
+- **First fit.** `rank` equals `rejected.length`, every rejection names at least one item, and its lists are complete.
+- **Presence.** A required item is never hidden, and `previous` never changes its selection.
 - **Locality.** An item's selection depends only on the items resolved before it. Adding or removing later ones changes nothing for it.
-- **Fixed point.** Passing a layout back as `previous` over the same items and options keeps every rank. The lists in `blockedBy` may grow, since the margin applies to them.
-- **No return.** Take consecutive calls that each receive the last layout, with the same items, priorities, pins, variant lists, `gap` and `margin`, where only the boxes change. While the items before an item keep their ranks, that item never re-enters a rank it left, provided no pair of one of its variants and a variant placed before it both collides at `gap` in one of the calls and clears `gap + margin` in another.
+- **Fixed point.** Passing a layout back as `previous` over the same items and options changes nothing, except that an empty `withinMargin` list may fill.
+- **No return.** Take consecutive calls that each receive the last layout, with the same items, priorities, required flags, variant lists, `gap` and `margin`, where only the boxes change. While the items before an item keep their ranks, that item, if it is not required, never re-enters a rank it left, provided no pair of one of its variants and a variant placed before it both collides at `gap` in one of the calls and clears `gap + margin` in another.
 
 Two more are about distances, so they are guaranteed only in [exact arithmetic](#how-a-decision-is-made):
 
@@ -146,16 +153,17 @@ Not guaranteed: removing a high-priority item can make a lower one worse. The sp
 
 | Items, three variants each          | `declutter` | Reference model |
 | ----------------------------------- | ----------- | --------------- |
-| 300 dispersed                       | 0.5 ms      | 1.0 ms          |
-| 1,000 dispersed                     | 1.1 ms      | 13.2 ms         |
-| 3,000 dispersed                     | 3.2 ms      | 130.8 ms        |
-| 10,000 dispersed                    | 15.9 ms     | 1891.8 ms       |
-| 3,000 on one anchor                 | 2.1 ms      | 0.8 ms          |
-| 3,000 dispersed, label in two boxes | 4.2 ms      | 184.7 ms        |
+| 300 dispersed                       | 0.5 ms      | 0.9 ms          |
+| 1,000 dispersed                     | 1.1 ms      | 6.5 ms          |
+| 3,000 dispersed                     | 3.4 ms      | 65.5 ms         |
+| 10,000 dispersed                    | 16.2 ms     | 948.0 ms        |
+| 3,000 on one anchor                 | 2.4 ms      | 1.0 ms          |
+| 3,000 dispersed, label in two boxes | 4.4 ms      | 185.4 ms        |
+| 3,000 moving, with a margin         | 4.5 ms      | 155.6 ms        |
 
 Median time per call, Node v24.24.0, Apple M5 Pro, 2026-12-24.
 
-Each scene gives every item a label, an icon and a dot. The dispersed ones keep the density constant, and in the last scene the label is an icon with a caption below it. The reference model is written to be read, not to be fast: it has no index and compares every rank it tries with every variant placed before it. The grid pays off when items are spread out and costs a little when they all share one spot. Run `vp run bench` for your own machine.
+Each scene gives every item a label, an icon and a dot. The dispersed ones keep the density constant, and in the last but one the label is an icon with a caption below it. In the last scene every item stays within one pixel of its resting position on each axis, and each call gets the layout of the one before, with a margin of 4. The reference model is written to be read, not to be fast: it has no index and compares every rank it tries with every variant placed before it. The grid pays off when items are spread out and costs a little when they all share one spot. Run `vp run bench` for your own machine.
 
 ## When to use something else
 

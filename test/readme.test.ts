@@ -47,11 +47,12 @@ describe("README examples", () => {
     expect(declutter(items, { gap: 2 }).get("bench")).toEqual({
       variant: undefined,
       rank: 3,
-      blockedBy: [
-        ["harbour", "station", "kiosk"],
-        ["station", "kiosk"],
-        ["station", "kiosk"],
+      rejected: [
+        { blockers: ["harbour", "station", "kiosk"], withinMargin: [] },
+        { blockers: ["station", "kiosk"], withinMargin: [] },
+        { blockers: ["station", "kiosk"], withinMargin: [] },
       ],
+      overlaps: [],
     });
   });
 
