@@ -159,7 +159,7 @@ While the items, their variant lists, priorities and required flags are the same
 
 Between two steps, lay the items out at the current zoom and draw each in the rank it has at the farther step. The farthest step is then the farthest zoom you can draw. With an anchor being the point on the map that a box follows, nothing new collides in [exact arithmetic](#how-a-decision-is-made) as long as
 
-- zooming in moves all anchors apart by the same factor, and `gap` stays the same;
+- the offset between any two anchors, in x and in y, is the one at the farther step times a factor of at least 1, the same for all of them, and `gap` stays the same;
 - every box keeps its size and its place relative to its anchor;
 - any two boxes of different items, laid around the same anchor, are at most `gap` apart on each axis, as boxes that contain their anchor always are.
 
