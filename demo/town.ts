@@ -83,7 +83,12 @@ export function anchorOf({ at }: Place, scale: number): Point {
 }
 
 /** Lays a place out around its anchor, moved by a whole-pixel `offset`. */
-export function itemOf(place: Place, scale: number, offset: Point, pinned: boolean): Item<Marker> {
+export function itemOf(
+  place: Place,
+  scale: number,
+  offset: Point,
+  required: boolean,
+): Item<Marker> {
   const anchor = anchorOf(place, scale);
   const x = anchor.x + offset.x;
   const y = anchor.y + offset.y;
@@ -93,7 +98,7 @@ export function itemOf(place: Place, scale: number, offset: Point, pinned: boole
   return {
     id: place.name,
     priority: place.kind.priority,
-    pinned,
+    required,
     variants: [
       { form: "name right", place, boxes: [{ ...icon, width }] },
       { form: "name left", place, boxes: [{ ...icon, x: icon.x + ICON - width, width }] },

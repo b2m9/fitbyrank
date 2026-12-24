@@ -2,7 +2,7 @@
   "name": "@b2m9/fitbyrank",
   "version": "0.1.0",
   "private": true,
-  "description": "Strict ranked decluttering: every item gets its best variant that fits, and every rejected variant names its blockers.",
+  "description": "Strict ranked decluttering: every item gets its best variant that fits, required ones are never hidden, and every rejected variant names what stood in its way.",
   "keywords": [
     "annotation",
     "collision",
