@@ -106,8 +106,14 @@ describe("invalid input", () => {
     ["y", [{ id: "a", variants: [broken({ y: -Infinity })] }], {}, 'item "a" rank 0 box 1 y'],
     ["width", [{ id: "a", variants: [broken({ width: -1 })] }], {}, 'item "a" rank 0 box 1 width'],
     [
-      "height",
+      "negative height",
       [{ id: "a", variants: [broken({ height: -1 })] }],
+      {},
+      'item "a" rank 0 box 1 height',
+    ],
+    [
+      "non-finite height",
+      [{ id: "a", variants: [broken({ height: NaN })] }],
       {},
       'item "a" rank 0 box 1 height',
     ],
