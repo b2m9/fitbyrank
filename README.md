@@ -133,7 +133,7 @@ Each of these is tested as a property over generated scenes, next to a compariso
 - **First fit.** `rank` equals `blockedBy.length`, and every list in `blockedBy` is complete and not empty.
 - **Locality.** An item's selection depends only on the items resolved before it. Adding or removing later ones changes nothing for it.
 - **Fixed point.** Passing a layout back as `previous` over the same items and options keeps every rank. The lists in `blockedBy` may grow, since the margin applies to them.
-- **No return.** Take consecutive calls that each receive the last layout, with the same items, priorities, pins, variant lists, `gap` and `margin`, where only the boxes change. While the items before an item keep their ranks, that item never re-enters a rank it left, provided no variant of it and variant placed before it both collide at `gap` in one of the calls and clear `gap + margin` in another.
+- **No return.** Take consecutive calls that each receive the last layout, with the same items, priorities, pins, variant lists, `gap` and `margin`, where only the boxes change. While the items before an item keep their ranks, that item never re-enters a rank it left, provided no pair of one of its variants and a variant placed before it both collides at `gap` in one of the calls and clears `gap + margin` in another.
 
 Two more are about distances, so they are guaranteed only in [exact arithmetic](#how-a-decision-is-made):
 
