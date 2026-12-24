@@ -205,22 +205,22 @@ function returns(
     string,
     { above: string; rank: number; left: Set<number>; collided: Set<string>; cleared: Set<string> }
   >();
-  const required = new Set(frames[0]!.filter((item) => item.required).map(({ id }) => id));
   let previous: Layout = new Map();
 
   for (const items of frames) {
     previous = declutter(items, { gap, hysteresis: { previous, margin } });
-    const variants = new Map(items.map((item) => [item.id, item.variants]));
+    const byId = new Map(items.map((item) => [item.id, item]));
     const placed: [id: string, variant: Variant][] = [];
     let above = "";
     for (const [id, { rank, variant }] of previous) {
+      const { variants, required } = byId.get(id)!;
       let seen = history.get(id);
       if (seen?.above !== above) {
         seen = { above, rank, left: new Set(), collided: new Set(), cleared: new Set() };
         history.set(id, seen);
       }
       const { left, collided, cleared } = seen;
-      for (const [r, form] of variants.get(id)!.entries()) {
+      for (const [r, form] of variants.entries()) {
         for (const [other, blocker] of placed) {
           if (collide(form, blocker, gap)) collided.add(`${r} ${other}`);
           if (!collide(form, blocker, gap + margin)) cleared.add(`${r} ${other}`);
@@ -229,7 +229,7 @@ function returns(
       if (rank !== seen.rank) {
         left.add(seen.rank);
         seen.rank = rank;
-        if (left.has(rank) && !required.has(id)) {
+        if (left.has(rank) && !required) {
           found.push({ id, rank, bounded: ![...collided].some((pair) => cleared.has(pair)) });
         }
       }
