@@ -146,12 +146,22 @@ describe("the zoom ladder", () => {
       { id: "z", priority: 1, variants: [wall] },
       label,
     ]);
+    // Items may come in another order at each step.
+    steps[3]!.reverse();
     expect(ladder(steps, 0).map((ranks) => ranks.get("b"))).toEqual([1, 2, 3, 3]);
     expect(declutter(steps[3]!).get("b")?.rank).toBe(0);
   });
 
   test("a required item can collide where a better variant would have fit", () => {
-    const label = { id: "b", required: true, variants: [row(0, 10), row(20, 30)] };
+    // Spreading an item would lose a getter that its class defines.
+    class Label implements Item {
+      readonly id = "b";
+      readonly variants = [row(0, 10), row(20, 30)];
+      get required() {
+        return true;
+      }
+    }
+    const label = new Label();
     const steps = [row(5, 25), row(25, 45)].map((wall) => [
       { id: "z", required: true, priority: 1, variants: [wall] },
       label,
