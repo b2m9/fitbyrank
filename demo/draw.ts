@@ -13,7 +13,7 @@ export interface Solution {
 
 /** How a place fared with one of its forms, with `text` for the panel. */
 export interface Verdict {
-  readonly kind: "chosen" | "rejected" | "unchecked";
+  readonly chosen: boolean;
   readonly text: string;
   /** The earlier places it collides with at the gap, whether that rejected it or it was forced. */
   readonly blockers: readonly string[];
@@ -21,23 +21,23 @@ export interface Verdict {
   readonly withinMargin: readonly string[];
 }
 
-const UNCHECKED = { kind: "unchecked", blockers: [], withinMargin: [] } as const;
+const UNTRIED = { chosen: false, blockers: [], withinMargin: [] };
 
 export function verdictOf({ layout }: Solution, name: string, rank: number): Verdict {
   const selection = layout.get(name);
-  if (!selection) return { ...UNCHECKED, text: "not in the input" };
-  if (rank > selection.rank) return { ...UNCHECKED, text: "not tried, an earlier one was taken" };
+  if (!selection) return { ...UNTRIED, text: "not in the input" };
+  if (rank > selection.rank) return { ...UNTRIED, text: "not tried, an earlier one was taken" };
   if (rank === selection.rank) {
     const { overlaps: blockers } = selection;
     const text = blockers.length === 0 ? "chosen" : `forced, collides with ${blockers.length}`;
-    return { kind: "chosen", text, blockers, withinMargin: [] };
+    return { chosen: true, text, blockers, withinMargin: [] };
   }
   const { blockers, withinMargin } = selection.rejected[rank]!;
   const reasons = [
     ...(blockers.length > 0 ? [`blocked by ${blockers.length}`] : []),
     ...(withinMargin.length > 0 ? [`${withinMargin.length} within the margin`] : []),
   ];
-  return { kind: "rejected", text: reasons.join(", "), blockers, withinMargin };
+  return { chosen: false, text: reasons.join(", "), blockers, withinMargin };
 }
 
 export const FONT = "12px system-ui, sans-serif";
@@ -149,7 +149,7 @@ function drawExplained(
   context: CanvasRenderingContext2D,
   { layout, gap, margin }: Solution,
   rect: Rect,
-  { kind, blockers, withinMargin }: Verdict,
+  { chosen, blockers, withinMargin }: Verdict,
 ): void {
   const conflicts = [...blockers, ...withinMargin];
   if (conflicts.length > 0) {
@@ -167,7 +167,7 @@ function drawExplained(
       if (placed) outline(context, placed.boxes[0], INK);
     }
   }
-  if (kind !== "chosen") context.setLineDash([5, 3]);
+  if (!chosen) context.setLineDash([5, 3]);
   outline(context, rect, EXPLAINED);
 }
 

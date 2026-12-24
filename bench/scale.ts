@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { cpus } from "node:os";
-import type { DeclutterOptions, Item, Layout, Selection } from "../src/index.js";
+import type { DeclutterOptions, Item, Selection } from "../src/index.js";
 import { model } from "../test/model.ts";
 
 const dist = new URL("../dist/index.mjs", import.meta.url).href;
@@ -12,7 +12,6 @@ const { declutter }: typeof import("../src/index.js") = await import(dist);
 
 const RUNS = 25;
 const GAP = 4;
-const MARGIN = 4;
 
 let state = 1;
 function random(): number {
@@ -70,8 +69,6 @@ interface Scene {
   readonly margin?: number;
 }
 
-const entries = (layout: Layout) => [...layout];
-
 const still = (name: string, items: Item[]): Scene => ({ name, frames: Array(RUNS).fill(items) });
 
 const scenes: Scene[] = [
@@ -80,7 +77,7 @@ const scenes: Scene[] = [
   ),
   still("3,000 on one anchor", oneAnchor(3_000)),
   still("3,000 dispersed, label in two boxes", dispersed(3_000, true)),
-  { name: "3,000 moving, with a margin", frames: moving(dispersed(3_000)), margin: MARGIN },
+  { name: "3,000 moving, with a margin", frames: moving(dispersed(3_000)), margin: 4 },
 ];
 
 type Solve = (
@@ -90,15 +87,17 @@ type Solve = (
 
 /** Solves every frame and returns the layouts next to the median time of a call. */
 function play(solve: Solve, { frames, margin }: Scene) {
-  const layouts: Layout[] = [];
+  // As entries, because equal maps may differ in order.
+  const layouts: (readonly [string, Selection])[][] = [];
   const times = frames.map((items) => {
-    const previous = layouts.at(-1) ?? new Map();
     const options =
-      margin === undefined ? { gap: GAP } : { gap: GAP, hysteresis: { previous, margin } };
+      margin === undefined
+        ? { gap: GAP }
+        : { gap: GAP, hysteresis: { previous: new Map(layouts.at(-1)), margin } };
     const start = performance.now();
     const solved = solve(items, options);
     const time = performance.now() - start;
-    layouts.push(new Map(solved));
+    layouts.push([...solved]);
     return time;
   });
   const median = times.sort((a, b) => a - b)[RUNS >> 1]!;
@@ -112,7 +111,6 @@ console.log("| --- | --- | --- |");
 for (const scene of scenes) {
   const library = play(declutter, scene);
   const reference = play(model, scene);
-  // As entries, because equal maps may differ in order.
-  assert.deepEqual(library.layouts.map(entries), reference.layouts.map(entries));
+  assert.deepEqual(library.layouts, reference.layouts);
   console.log(`| ${scene.name} | ${library.time} | ${reference.time} |`);
 }
