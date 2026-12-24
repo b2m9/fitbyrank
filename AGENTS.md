@@ -18,6 +18,10 @@ package and its types.
 The properties run `FUZZ_RUNS` cases each (2000 by default); a campaign is
 `FUZZ_RUNS=100000 vp test run --testTimeout=0`, and a reported failure replays
 with the same `FUZZ_RUNS` plus `FUZZ_SEED=<seed>`.
+`vp run mutate` runs the tests on many small changes to `src`. It is not part
+of CI, so run it after a change to `src` or the tests. When a change fails no
+test, add a test that notices it, or list it in `EXPLAINED` with the reason why
+none can.
 `vp run bench` prints the README's cost table. Rerun it for changes that may
 affect performance.
 `vp run demo` serves `demo/`, a local page that draws the library's decisions.
@@ -53,8 +57,9 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
   promise that a layout is free of flicker.
 - **The model stays in step with the rules.** A semantic change updates the
   README, `test/model.ts` and the generators with the code. The model is
-  written from the README and shares no code with `src`.
-
+  written from the README and shares no code with `src`. The layouts in
+  `test/vectors.json` are worked out by hand from the README too, never copied
+  from output.
 - **The ladder is a recipe, not an export.** The README shows `test/ladder.ts`
   word for word, and a test compares the two. Its two promises have conditions,
   so a change to either updates the properties in `test/ladder.test.ts`.
