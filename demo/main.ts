@@ -50,7 +50,7 @@ let solution: Solution = {
 };
 /** The same items without hysteresis, for comparison. */
 let plain: Layout<Marker> = new Map();
-let counts = { withMargin: 0, withoutMargin: 0, panning: 0 };
+let counts = { withMargin: 0, withoutMargin: 0, zoomingIn: 0, panning: 0 };
 
 /** Every id in both layouts whose rank differs. */
 function countChanges(before: Layout, after: Layout): number {
@@ -60,6 +60,11 @@ function countChanges(before: Layout, after: Layout): number {
     if (previous && previous.rank !== rank) changes++;
   }
   return changes;
+}
+
+/** Those of them that dropped to a lower rank. */
+function countDemotions(before: Layout, after: Layout): number {
+  return [...after].filter(([id, { rank }]) => rank > (before.get(id)?.rank ?? rank)).length;
 }
 
 /**
@@ -86,13 +91,18 @@ function solve() {
   return { withMargin, withoutMargin };
 }
 
-/** For a change of the scene or the rules, after which the counts so far mean nothing. */
+/** For a change of the places or the rules, after which the counts so far mean nothing. */
 function edit(): void {
   solve();
-  counts = { withMargin: 0, withoutMargin: 0, panning: 0 };
+  counts = { withMargin: 0, withoutMargin: 0, zoomingIn: 0, panning: 0 };
+  forgetShuffle();
+  render();
+}
+
+/** What the last shuffle showed is about the scene it repeated. */
+function forgetShuffle(): void {
   show("#by-package", "");
   show("#by-list", "");
-  render();
 }
 
 function wobbleStep(): void {
@@ -172,7 +182,12 @@ function zoomTo(next: number, around: Point): void {
     x: (corner.x + around.x) * growth - around.x,
     y: (corner.y + around.y) * growth - around.y,
   });
-  edit();
+  const before = solution.layout;
+  solve();
+  // Zooming out makes less room, so only a demotion on the way in is a surprise.
+  if (growth > 1) counts.zoomingIn += countDemotions(before, solution.layout);
+  forgetShuffle();
+  render();
 }
 
 /** The place drawn under a point of the view, or the hidden one whose speck is near it. */
@@ -219,6 +234,7 @@ function render(): void {
   show("#margin-value", `${solution.margin} px`);
   show("#with-margin", counts.withMargin.toLocaleString("en"));
   show("#without-margin", counts.withoutMargin.toLocaleString("en"));
+  show("#zooming-in", counts.zoomingIn.toLocaleString("en"));
   show("#panning", counts.panning.toLocaleString("en"));
 
   requirement.checked = required.has(explained);

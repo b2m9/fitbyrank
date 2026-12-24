@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
 import { declutter, type Item, type Layout, type Variant } from "../src/index.js";
 
@@ -24,7 +25,14 @@ const items = [
   { id: "bench", variants: forms("Bench", 19, 0) },
 ] satisfies readonly Item<Marker>[];
 
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
 describe("README examples", () => {
+  test("the ladder is the one that is tested", () => {
+    const source = read("ladder.ts").replace("../src/index.js", "@b2m9/fitbyrank");
+    expect(read("../README.md")).toContain(source);
+  });
+
   test("falls back from label to icon to dot to hidden", () => {
     const drawn: string[] = [];
     for (const { variant } of declutter(items, { gap: 2 }).values()) {

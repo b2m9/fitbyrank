@@ -52,8 +52,10 @@
       </section>
 
       <section aria-labelledby="stability">
-        <h2 id="stability">Rank changes</h2>
-        <button id="shuffle" type="button">Shuffle the list</button>
+        <div class="line">
+          <h2 id="stability">Rank changes</h2>
+          <button id="shuffle" type="button">Shuffle the list</button>
+        </div>
         <div role="status">
           <dl>
             <div>
@@ -82,6 +84,12 @@
           <div>
             <dt>changed while panning</dt>
             <dd id="panning"></dd>
+          </div>
+        </dl>
+        <dl class="flush">
+          <div>
+            <dt>demoted while zooming in</dt>
+            <dd id="zooming-in"></dd>
           </div>
         </dl>
       </section>
