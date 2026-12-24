@@ -40,6 +40,7 @@
     "test": "vp test run",
     "test:watch": "vp test",
     "bench": "vp run build && node bench/scale.ts",
+    "mutate": "node test/mutation.ts",
     "demo": "vp dev demo",
     "check": "vp check && vp run check:types && vp test run && vp run check:exports && vp run check:demo",
     "check:types": "vp exec tsc -p tsconfig.test.json",
