@@ -217,7 +217,10 @@ Node 22.18+, 24.11+ or 26+, and pnpm. After `pnpm install`:
 ```sh
 pnpm vp test run   # while iterating
 pnpm vp run check  # format, lint, types, tests, build, package and demo checks
+pnpm vp run mutate # change src in one place at a time, and see that a test fails
 ```
+
+The changes that fail no test are listed in [`test/mutation.ts`](test/mutation.ts), each with its reason.
 
 ## License
 

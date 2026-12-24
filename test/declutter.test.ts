@@ -51,6 +51,14 @@ describe("resolution", () => {
     expect(declutter([{ id: "a", variants: [variant] }]).get("a")?.variant).toBe(variant);
   });
 
+  test("leaves the caller's array alone", () => {
+    const items = Object.freeze([
+      { id: "b", variants: [span(0, 10)] },
+      { id: "a", variants: [span(0, 10)] },
+    ]);
+    expect(ranks(items)).toEqual({ a: 0, b: 1 });
+  });
+
   test("removing a high item can make a survivor worse", () => {
     const a = { id: "a", variants: [span(0, 10)] };
     const b = { id: "b", variants: [span(5, 25), span(40, 45)] };
@@ -99,7 +107,7 @@ describe("invalid input", () => {
     ["width", [{ id: "a", variants: [broken({ width: -1 })] }], {}, 'item "a" rank 0 box 1 width'],
     [
       "height",
-      [{ id: "a", variants: [broken({ height: NaN })] }],
+      [{ id: "a", variants: [broken({ height: -1 })] }],
       {},
       'item "a" rank 0 box 1 height',
     ],
