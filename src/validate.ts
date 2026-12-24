@@ -6,13 +6,13 @@ export function validate(items: readonly Item[], gap: number, margin: number): v
   requireLength("hysteresis margin", margin);
 
   const ids = new Set<string>();
-  for (const { id, variants, priority = 0, pinned } of items) {
+  for (const { id, variants, priority = 0, required } of items) {
     const item = `item "${id}"`;
     if (ids.has(id)) throw new RangeError(`${item} appears more than once`);
     ids.add(id);
     requireFinite(`${item} priority`, priority);
-    if (pinned && variants.length === 0) {
-      throw new RangeError(`${item} is pinned but has no variants`);
+    if (required && variants.length === 0) {
+      throw new RangeError(`${item} is required but has no variants`);
     }
 
     for (const [rank, { boxes }] of variants.entries()) {

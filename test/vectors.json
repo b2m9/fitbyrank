@@ -1,0 +1,423 @@
+[
+  {
+    "name": "each item takes its first variant that fits, or is hidden",
+    "items": [
+      { "id": "a", "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }] },
+      {
+        "id": "b",
+        "variants": [
+          { "boxes": [{ "x": 5, "y": 0, "width": 10, "height": 10 }] },
+          { "boxes": [{ "x": 12, "y": 0, "width": 8, "height": 10 }] }
+        ]
+      },
+      {
+        "id": "c",
+        "variants": [
+          { "boxes": [{ "x": 8, "y": 0, "width": 6, "height": 10 }] },
+          { "boxes": [{ "x": 15, "y": 0, "width": 15, "height": 10 }] }
+        ]
+      }
+    ],
+    "options": {},
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "b",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": [] }],
+        "overlaps": []
+      },
+      {
+        "id": "c",
+        "rank": 2,
+        "rejected": [
+          { "blockers": ["a", "b"], "withinMargin": [] },
+          { "blockers": ["b"], "withinMargin": [] }
+        ],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "boxes exactly a gap apart fit, closer ones do not",
+    "items": [
+      { "id": "a", "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }] },
+      { "id": "b", "variants": [{ "boxes": [{ "x": 14, "y": 0, "width": 6, "height": 10 }] }] },
+      { "id": "c", "variants": [{ "boxes": [{ "x": 0, "y": 13, "width": 10, "height": 10 }] }] }
+    ],
+    "options": { "gap": 4 },
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "b", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "c",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": [] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "the comparisons decide where a sum rounds: 0.1 + 0.2 lies past 0.3",
+    "items": [
+      { "id": "a", "variants": [{ "boxes": [{ "x": 0.1, "y": 0, "width": 0.2, "height": 1 }] }] },
+      { "id": "b", "variants": [{ "boxes": [{ "x": 0.3, "y": 0, "width": 1, "height": 1 }] }] }
+    ],
+    "options": {},
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "b",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": [] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "a point collides strictly inside a box, not on its edge",
+    "items": [
+      { "id": "a", "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }] },
+      {
+        "id": "b",
+        "variants": [
+          { "boxes": [{ "x": 5, "y": 5, "width": 0, "height": 0 }] },
+          { "boxes": [{ "x": 10, "y": 5, "width": 0, "height": 0 }] }
+        ]
+      }
+    ],
+    "options": {},
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "b",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": [] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "required first, then higher priority, then id by code unit",
+    "items": [
+      { "id": "é", "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 5, "height": 10 }] }] },
+      { "id": "a", "variants": [{ "boxes": [{ "x": 10, "y": 0, "width": 5, "height": 10 }] }] },
+      { "id": "B", "variants": [{ "boxes": [{ "x": 20, "y": 0, "width": 5, "height": 10 }] }] },
+      {
+        "id": "low",
+        "priority": -1,
+        "variants": [{ "boxes": [{ "x": 30, "y": 0, "width": 5, "height": 10 }] }]
+      },
+      {
+        "id": "high",
+        "priority": 1,
+        "variants": [{ "boxes": [{ "x": 40, "y": 0, "width": 5, "height": 10 }] }]
+      },
+      {
+        "id": "must",
+        "priority": -9,
+        "required": true,
+        "variants": [{ "boxes": [{ "x": 50, "y": 0, "width": 5, "height": 10 }] }]
+      }
+    ],
+    "options": {},
+    "layout": [
+      { "id": "must", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "high", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "B", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "é", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "low", "rank": 0, "rejected": [], "overlaps": [] }
+    ]
+  },
+  {
+    "name": "a variant takes only the room of its boxes: b fits beside the icon and above the caption",
+    "items": [
+      {
+        "id": "a",
+        "priority": 1,
+        "variants": [
+          {
+            "boxes": [
+              { "x": 0, "y": 0, "width": 16, "height": 16 },
+              { "x": -20, "y": 20, "width": 56, "height": 10 }
+            ]
+          }
+        ]
+      },
+      { "id": "b", "variants": [{ "boxes": [{ "x": 18, "y": 0, "width": 16, "height": 16 }] }] }
+    ],
+    "options": { "gap": 2 },
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "b", "rank": 0, "rejected": [], "overlaps": [] }
+    ]
+  },
+  {
+    "name": "a blocker is named once, however many boxes collide, and in resolution order",
+    "items": [
+      {
+        "id": "b",
+        "priority": 1,
+        "variants": [
+          {
+            "boxes": [
+              { "x": 20, "y": 0, "width": 10, "height": 10 },
+              { "x": 24, "y": 0, "width": 16, "height": 10 }
+            ]
+          }
+        ]
+      },
+      { "id": "a", "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }] },
+      {
+        "id": "c",
+        "variants": [
+          {
+            "boxes": [
+              { "x": 5, "y": 0, "width": 7, "height": 10 },
+              { "x": 22, "y": 0, "width": 4, "height": 10 }
+            ]
+          }
+        ]
+      }
+    ],
+    "options": {},
+    "layout": [
+      { "id": "b", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "c",
+        "rank": 1,
+        "rejected": [{ "blockers": ["b", "a"], "withinMargin": [] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "a required item takes a later variant that fits before one that collides",
+    "items": [
+      {
+        "id": "a",
+        "required": true,
+        "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }]
+      },
+      {
+        "id": "b",
+        "required": true,
+        "variants": [
+          { "boxes": [{ "x": 5, "y": 0, "width": 10, "height": 10 }] },
+          { "boxes": [{ "x": 20, "y": 0, "width": 10, "height": 10 }] },
+          { "boxes": [{ "x": 5, "y": 0, "width": 3, "height": 10 }] }
+        ]
+      }
+    ],
+    "options": {},
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "b",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": [] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "a required item that fits nowhere takes its last variant and names what it collides with, even an item it is only too close to",
+    "items": [
+      {
+        "id": "b",
+        "priority": 2,
+        "required": true,
+        "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }]
+      },
+      {
+        "id": "a",
+        "priority": 1,
+        "required": true,
+        "variants": [
+          { "boxes": [{ "x": 5, "y": 0, "width": 10, "height": 10 }] },
+          { "boxes": [{ "x": 11, "y": 0, "width": 10, "height": 10 }] }
+        ]
+      },
+      {
+        "id": "c",
+        "required": true,
+        "variants": [{ "boxes": [{ "x": 9, "y": 0, "width": 3, "height": 10 }] }]
+      },
+      {
+        "id": "d",
+        "priority": 9,
+        "variants": [{ "boxes": [{ "x": 17, "y": 0, "width": 3, "height": 10 }] }]
+      }
+    ],
+    "options": { "gap": 2 },
+    "layout": [
+      { "id": "b", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "a",
+        "rank": 1,
+        "rejected": [{ "blockers": ["b"], "withinMargin": [] }],
+        "overlaps": ["b"]
+      },
+      { "id": "c", "rank": 0, "rejected": [], "overlaps": ["b", "a"] },
+      {
+        "id": "d",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": [] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "climbing back needs the margin, holding a rank does not",
+    "items": [
+      {
+        "id": "z",
+        "priority": 2,
+        "variants": [{ "boxes": [{ "x": 29, "y": 0, "width": 6, "height": 10 }] }]
+      },
+      {
+        "id": "a",
+        "priority": 1,
+        "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }]
+      },
+      {
+        "id": "climbs",
+        "variants": [
+          { "boxes": [{ "x": 15, "y": 0, "width": 10, "height": 10 }] },
+          { "boxes": [{ "x": 40, "y": 0, "width": 5, "height": 10 }] }
+        ]
+      },
+      {
+        "id": "holds",
+        "variants": [{ "boxes": [{ "x": -20, "y": 0, "width": 17, "height": 10 }] }]
+      }
+    ],
+    "options": {
+      "gap": 2,
+      "hysteresis": { "previous": { "climbs": { "rank": 1 }, "holds": { "rank": 0 } }, "margin": 4 }
+    },
+    "layout": [
+      { "id": "z", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "climbs",
+        "rank": 1,
+        "rejected": [{ "blockers": [], "withinMargin": ["z", "a"] }],
+        "overlaps": []
+      },
+      { "id": "holds", "rank": 0, "rejected": [], "overlaps": [] }
+    ]
+  },
+  {
+    "name": "an item that collides at gap with one box and is within the margin of another is a blocker",
+    "items": [
+      {
+        "id": "a",
+        "priority": 1,
+        "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }]
+      },
+      {
+        "id": "b",
+        "priority": 1,
+        "variants": [{ "boxes": [{ "x": 35, "y": 0, "width": 5, "height": 10 }] }]
+      },
+      {
+        "id": "c",
+        "variants": [
+          {
+            "boxes": [
+              { "x": 13, "y": 0, "width": 7, "height": 10 },
+              { "x": 8, "y": 0, "width": 4, "height": 10 },
+              { "x": 20, "y": 0, "width": 12, "height": 10 }
+            ]
+          },
+          { "boxes": [{ "x": 60, "y": 0, "width": 10, "height": 10 }] }
+        ]
+      }
+    ],
+    "options": { "hysteresis": { "previous": { "c": { "rank": 1 } }, "margin": 4 } },
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "b", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "c",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": ["b"] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "the margin does not hold a required item back",
+    "items": [
+      {
+        "id": "a",
+        "required": true,
+        "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }]
+      },
+      {
+        "id": "b",
+        "required": true,
+        "variants": [
+          { "boxes": [{ "x": 12, "y": 0, "width": 8, "height": 10 }] },
+          { "boxes": [{ "x": 30, "y": 0, "width": 5, "height": 10 }] }
+        ]
+      },
+      {
+        "id": "c",
+        "variants": [
+          { "boxes": [{ "x": -10, "y": 0, "width": 8, "height": 10 }] },
+          { "boxes": [{ "x": -30, "y": 0, "width": 5, "height": 10 }] }
+        ]
+      }
+    ],
+    "options": {
+      "hysteresis": { "previous": { "b": { "rank": 1 }, "c": { "rank": 1 } }, "margin": 4 }
+    },
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "b", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "c",
+        "rank": 1,
+        "rejected": [{ "blockers": [], "withinMargin": ["a"] }],
+        "overlaps": []
+      }
+    ]
+  },
+  {
+    "name": "a rank that needs no margin reports nothing within it",
+    "items": [
+      {
+        "id": "a",
+        "priority": 1,
+        "variants": [{ "boxes": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }]
+      },
+      {
+        "id": "b",
+        "priority": 1,
+        "variants": [{ "boxes": [{ "x": 23, "y": 0, "width": 7, "height": 10 }] }]
+      },
+      {
+        "id": "c",
+        "variants": [
+          { "boxes": [{ "x": 5, "y": 0, "width": 15, "height": 10 }] },
+          { "boxes": [{ "x": 40, "y": 0, "width": 5, "height": 10 }] }
+        ]
+      }
+    ],
+    "options": { "hysteresis": { "previous": { "c": { "rank": 0 } }, "margin": 4 } },
+    "layout": [
+      { "id": "a", "rank": 0, "rejected": [], "overlaps": [] },
+      { "id": "b", "rank": 0, "rejected": [], "overlaps": [] },
+      {
+        "id": "c",
+        "rank": 1,
+        "rejected": [{ "blockers": ["a"], "withinMargin": [] }],
+        "overlaps": []
+      }
+    ]
+  }
+]

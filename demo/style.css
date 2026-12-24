@@ -52,7 +52,7 @@ canvas:focus-visible {
   position: absolute;
   bottom: 12px;
   left: 12px;
-  max-width: 480px;
+  max-width: 520px;
   padding: 6px 10px;
   border-radius: 6px;
   background: #fffffff0;
@@ -172,7 +172,7 @@ fieldset span {
 }
 
 .blockers {
-  min-height: 54px;
+  min-height: 37px;
   margin-top: 6px;
   font-size: 13px;
 }

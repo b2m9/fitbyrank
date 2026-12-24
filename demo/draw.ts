@@ -11,29 +11,33 @@ export interface Solution {
   readonly layout: Layout<Marker>;
 }
 
-/** Why a place did or didn't get one of its ranks, with `text` for the panel. */
-export type Verdict = { readonly text: string } & (
-  | { readonly kind: "chosen" | "unchecked" }
-  | { readonly kind: "blocked"; readonly blockers: readonly string[]; readonly threshold: number }
-);
+/** How a place fared with one of its forms, with `text` for the panel. */
+export interface Verdict {
+  readonly kind: "chosen" | "rejected" | "unchecked";
+  readonly text: string;
+  /** The earlier places it collides with at the gap, whether that rejected it or it was forced. */
+  readonly blockers: readonly string[];
+  /** Those that only the margin keeps it away from. */
+  readonly withinMargin: readonly string[];
+}
 
-export function verdictOf(solution: Solution, name: string, rank: number): Verdict {
-  const { items, gap, margin, previous, layout } = solution;
+const UNCHECKED = { kind: "unchecked", blockers: [], withinMargin: [] } as const;
+
+export function verdictOf({ layout }: Solution, name: string, rank: number): Verdict {
   const selection = layout.get(name);
-  if (!selection) return { kind: "unchecked", text: "not in the input" };
-  if (items.get(name)?.pinned) {
-    const text = rank === 0 ? "pinned, placed without checks" : "not tried, the first is pinned";
-    return { kind: "unchecked", text };
+  if (!selection) return { ...UNCHECKED, text: "not in the input" };
+  if (rank > selection.rank) return { ...UNCHECKED, text: "not tried, an earlier one was taken" };
+  if (rank === selection.rank) {
+    const { overlaps: blockers } = selection;
+    const text = blockers.length === 0 ? "chosen" : `forced, collides with ${blockers.length}`;
+    return { kind: "chosen", text, blockers, withinMargin: [] };
   }
-  if (rank === selection.rank) return { kind: "chosen", text: "chosen" };
-  const blockers = selection.blockedBy[rank];
-  if (!blockers) return { kind: "unchecked", text: "not tried, an earlier one fit" };
-
-  const upgrade = rank < (previous.get(name)?.rank ?? 0);
-  const threshold = upgrade ? gap + margin : gap;
-  const sum = upgrade ? `gap ${gap} + margin ${margin}` : "gap";
-  const text = `blocked by ${blockers.length}, needs ${threshold} px (${sum})`;
-  return { kind: "blocked", blockers, threshold, text };
+  const { blockers, withinMargin } = selection.rejected[rank]!;
+  const reasons = [
+    ...(blockers.length > 0 ? [`blocked by ${blockers.length}`] : []),
+    ...(withinMargin.length > 0 ? [`${withinMargin.length} within the margin`] : []),
+  ];
+  return { kind: "rejected", text: reasons.join(", "), blockers, withinMargin };
 }
 
 export const FONT = "12px system-ui, sans-serif";
@@ -78,7 +82,7 @@ export function draw(context: CanvasRenderingContext2D, scene: Scene): void {
   for (const { variant } of solution.layout.values()) {
     if (variant) drawMarker(context, variant);
   }
-  if (explained.rect) drawExplained(context, solution.layout, explained.rect, explained.verdict);
+  if (explained.rect) drawExplained(context, solution, explained.rect, explained.verdict);
 }
 
 /** The hidden places and where they are: the centre of the dot, the last form they tried. */
@@ -143,25 +147,27 @@ function drawMarker(context: CanvasRenderingContext2D, marker: Marker): void {
 
 function drawExplained(
   context: CanvasRenderingContext2D,
-  layout: Layout<Marker>,
+  { layout, gap, margin }: Solution,
   rect: Rect,
-  verdict: Verdict,
+  { kind, blockers, withinMargin }: Verdict,
 ): void {
-  if (verdict.kind === "blocked") {
-    const { threshold } = verdict;
+  const conflicts = [...blockers, ...withinMargin];
+  if (conflicts.length > 0) {
+    // As far as the conflicts listed can reach, not the distance the form needed.
+    const reach = withinMargin.length > 0 ? gap + margin : gap;
     context.fillStyle = `${EXPLAINED}2e`;
     context.fillRect(
-      rect.x - threshold,
-      rect.y - threshold,
-      rect.width + 2 * threshold,
-      rect.height + 2 * threshold,
+      rect.x - reach,
+      rect.y - reach,
+      rect.width + 2 * reach,
+      rect.height + 2 * reach,
     );
-    for (const blocker of verdict.blockers) {
-      const placed = layout.get(blocker)?.variant;
+    for (const id of conflicts) {
+      const placed = layout.get(id)?.variant;
       if (placed) outline(context, placed.boxes[0], INK);
     }
   }
-  if (verdict.kind !== "chosen") context.setLineDash([5, 3]);
+  if (kind !== "chosen") context.setLineDash([5, 3]);
   outline(context, rect, EXPLAINED);
 }
 

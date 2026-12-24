@@ -19,7 +19,7 @@ const items = [
       { ...room, kind: "dot", radius: 5 },
     ],
   },
-  { id: "b", pinned: true, variants: [{ ...room, kind: "dot", radius: 5 }] },
+  { id: "b", required: true, variants: [{ ...room, kind: "dot", radius: 5 }] },
 ] satisfies readonly Item<Marker>[];
 
 export function draw(): (string | number)[] {
@@ -49,6 +49,6 @@ export const inline: Layout<
 ]);
 
 export const misspelled = [
-  // @ts-expect-error `pined` is not a field of Item
-  { id: "a", pined: true, variants: [{ ...room, kind: "dot", radius: 5 }] },
+  // @ts-expect-error `requird` is not a field of Item
+  { id: "a", requird: true, variants: [{ ...room, kind: "dot", radius: 5 }] },
 ] satisfies readonly Item<Marker>[];

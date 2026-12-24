@@ -87,11 +87,11 @@ function sceneOf({ coordinate, size, distance }: Numbers): fc.Arbitrary<Scene> {
           maxLength: 4,
         }),
         priority: fc.integer({ min: -1, max: 1 }),
-        pinned: fc.integer({ min: 0, max: 9 }).map((n) => n === 0),
+        required: fc.integer({ min: 0, max: 3 }).map((n) => n === 0),
       },
       { requiredKeys: ["id", "variants"] },
     )
-    .filter(({ pinned, variants }) => !pinned || variants.length > 0);
+    .filter(({ required, variants }) => !required || variants.length > 0);
   const previousRank = fc.oneof(
     { weight: 9, arbitrary: fc.integer({ min: 0, max: 5 }) },
     { weight: 1, arbitrary: fc.constantFrom(-1, 1.5, Infinity, NaN) },

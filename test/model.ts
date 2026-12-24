@@ -10,23 +10,29 @@ export function model<V extends Variant>(
 ): [id: string, selection: Selection<V>][] {
   const layout: [string, Selection<V>][] = [];
   const placed: { id: string; variant: Variant }[] = [];
+  const collidingWith = (variant: Variant, threshold: number) =>
+    placed.filter((other) => collide(variant, other.variant, threshold)).map(({ id }) => id);
 
-  for (const { id, variants, pinned } of inResolutionOrder(items)) {
-    const previousRank = hysteresis?.previous.get(id)?.rank;
-    const blockedBy: string[][] = [];
+  for (const { id, variants, required } of inResolutionOrder(items)) {
+    const previousRank = hysteresis?.previous.get(id)?.rank ?? 0;
+    const rejected: { blockers: string[]; withinMargin: string[] }[] = [];
+    let overlaps: string[] = [];
     let rank = 0;
-    while (!pinned && rank < variants.length) {
-      const climbs = previousRank !== undefined && rank < previousRank;
-      const threshold = climbs ? gap + (hysteresis?.margin ?? 0) : gap;
-      const tried = variants[rank]!;
-      const blockers = placed.filter((other) => collide(tried, other.variant, threshold));
-      if (blockers.length === 0) break;
-      blockedBy.push(blockers.map((other) => other.id));
-      rank++;
+    for (; rank < variants.length; rank++) {
+      const blockers = collidingWith(variants[rank]!, gap);
+      const climbs = !required && rank < previousRank;
+      const near = climbs ? collidingWith(variants[rank]!, gap + (hysteresis?.margin ?? 0)) : [];
+      const withinMargin = near.filter((other) => !blockers.includes(other));
+      if (blockers.length === 0 && withinMargin.length === 0) break;
+      if (required && rank === variants.length - 1) {
+        overlaps = blockers;
+        break;
+      }
+      rejected.push({ blockers, withinMargin });
     }
     const variant = variants[rank];
     if (variant !== undefined) placed.push({ id, variant });
-    layout.push([id, { variant, rank, blockedBy }]);
+    layout.push([id, { variant, rank, rejected, overlaps }]);
   }
   return layout;
 }
@@ -52,5 +58,5 @@ function inResolutionOrder<I extends Item>(items: readonly I[]): I[] {
   // Without a comparator, sort() orders strings by UTF-16 code unit.
   const ordered = [...byId.keys()].sort().map((id) => byId.get(id)!);
   ordered.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
-  return [...ordered.filter((item) => item.pinned), ...ordered.filter((item) => !item.pinned)];
+  return [...ordered.filter((item) => item.required), ...ordered.filter((item) => !item.required)];
 }

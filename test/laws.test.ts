@@ -44,18 +44,33 @@ describe("laws", () => {
     );
   });
 
-  test("separation: no two placed variants collide at gap, unless both are pinned", () => {
+  test("separation: the pairs that collide at gap are those in overlaps, both required", () => {
     fc.assert(
       fc.property(scene, (scene) => {
         const layout = declutter(scene.items, options(scene));
-        const placed = scene.items.flatMap(({ id, pinned = false }) => {
-          const variant = layout.get(id)?.variant;
-          return variant ? [{ variant, pinned }] : [];
-        });
-        for (const [i, a] of placed.entries()) {
-          for (const b of placed.slice(i + 1)) {
-            if (a.pinned && b.pinned) continue;
-            expect(collide(a.variant, b.variant, scene.gap)).toBe(false);
+        const required = new Set(scene.items.filter((item) => item.required).map(({ id }) => id));
+        const placed: { id: string; variant: Variant }[] = [];
+        for (const [id, { variant, overlaps }] of layout) {
+          const collided = placed.filter(
+            (other) => variant && collide(variant, other.variant, scene.gap),
+          );
+          expect(overlaps).toEqual(collided.map((other) => other.id));
+          if (overlaps.length > 0)
+            expect([id, ...overlaps].every((id) => required.has(id))).toBe(true);
+          if (variant) placed.push({ id, variant });
+        }
+      }),
+      fuzz,
+    );
+  });
+
+  test("first fit: every rank above the chosen one names what rejected it", () => {
+    fc.assert(
+      fc.property(scene, (scene) => {
+        for (const { rank, rejected } of declutter(scene.items, options(scene)).values()) {
+          expect(rejected).toHaveLength(rank);
+          for (const { blockers, withinMargin } of rejected) {
+            expect([...blockers, ...withinMargin]).not.toHaveLength(0);
           }
         }
       }),
@@ -63,12 +78,14 @@ describe("laws", () => {
     );
   });
 
-  test("first fit: every rank above the chosen one names what blocked it", () => {
+  test("presence: a required item is never hidden, and no earlier layout changes it", () => {
     fc.assert(
       fc.property(scene, (scene) => {
-        for (const { rank, blockedBy } of declutter(scene.items, options(scene)).values()) {
-          expect(blockedBy).toHaveLength(rank);
-          for (const blockers of blockedBy) expect(blockers).not.toHaveLength(0);
+        const layout = declutter(scene.items, options(scene));
+        const fresh = declutter(scene.items, { gap: scene.gap });
+        for (const { id } of scene.items.filter((item) => item.required)) {
+          expect(layout.get(id)?.variant).toBeDefined();
+          expect(layout.get(id)).toEqual(fresh.get(id));
         }
       }),
       fuzz,
@@ -87,12 +104,25 @@ describe("laws", () => {
     );
   });
 
-  test("fixed point: a layout fed back over the same scene keeps every rank", () => {
+  test("fixed point: a layout fed back over the same scene only fills empty withinMargin lists", () => {
     fc.assert(
       fc.property(scene, (scene) => {
         const layout = declutter(scene.items, options(scene));
         const again = declutter(scene.items, options({ ...scene, previous: layout }));
-        expect(ranks(again)).toEqual(ranks(layout));
+        const filled = [...layout].map(([id, selection]) => [
+          id,
+          {
+            ...selection,
+            rejected: selection.rejected.map(({ blockers, withinMargin }, rank) => ({
+              blockers,
+              withinMargin:
+                withinMargin.length > 0
+                  ? withinMargin
+                  : again.get(id)?.rejected[rank]?.withinMargin,
+            })),
+          },
+        ]);
+        expect([...again]).toEqual(filled);
       }),
       fuzz,
     );
@@ -111,7 +141,7 @@ describe("laws", () => {
     );
   });
 
-  test("no return: an item re-enters a rank only after a pair both collided and cleared the margin", () => {
+  test("no return: an optional item re-enters a rank only after a pair both collided and cleared the margin", () => {
     const step = fc.integer({ min: -20, max: 20 }).map((n) => n / 10);
     const change = fc.record({ dx: step, dy: step, grow: step.map(Math.abs) });
     fc.assert(
@@ -134,7 +164,7 @@ describe("laws", () => {
     );
   });
 
-  test("no return, by distance: on integers, a wobble within the margin never brings back a rank", () => {
+  test("no return, by distance: on integers, a wobble within the margin never brings an optional item back to a rank", () => {
     const wobble = fc.integer({ min: 1, max: 3 }).chain((reach) => {
       const step = fc.integer({ min: -reach, max: reach });
       return fc.record({
@@ -175,6 +205,7 @@ function returns(
     string,
     { above: string; rank: number; left: Set<number>; collided: Set<string>; cleared: Set<string> }
   >();
+  const required = new Set(frames[0]!.filter((item) => item.required).map(({ id }) => id));
   let previous: Layout = new Map();
 
   for (const items of frames) {
@@ -198,7 +229,7 @@ function returns(
       if (rank !== seen.rank) {
         left.add(seen.rank);
         seen.rank = rank;
-        if (left.has(rank)) {
+        if (left.has(rank) && !required.has(id)) {
           found.push({ id, rank, bounded: ![...collided].some((pair) => cleared.has(pair)) });
         }
       }

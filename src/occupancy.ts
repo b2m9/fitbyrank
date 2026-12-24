@@ -1,4 +1,4 @@
-import type { Rect } from "./types.js";
+import type { Rect, Rejection } from "./types.js";
 
 /**
  * The published collision rule. Keep it in step with the README, down to the
@@ -68,9 +68,13 @@ export class Occupancy {
     }
   }
 
-  /** The id of every item with a box that collides with one of `boxes` at `threshold`, in placement order. */
-  blockers(boxes: readonly Rect[], threshold: number): string[] {
-    const owners = new Set<number>();
+  /**
+   * What stands in the way of `boxes`, which need `threshold`: every item they
+   * collide with at `gap`, and every other one they collide with at `threshold`.
+   */
+  check(boxes: readonly Rect[], gap: number, threshold: number): Rejection {
+    const blockers = new Set<number>();
+    const near = new Set<number>();
     for (const box of boxes) {
       const keys = this.#keys(box, threshold);
       const groups = keys
@@ -78,11 +82,19 @@ export class Occupancy {
         : [this.#placed];
       for (const group of groups) {
         for (const placed of group) {
-          if (collides(box, placed.box, threshold)) owners.add(placed.owner);
+          if (collides(box, placed.box, gap)) blockers.add(placed.owner);
+          else if (collides(box, placed.box, threshold)) near.add(placed.owner);
         }
       }
     }
-    return [...owners].sort((a, b) => a - b).map((owner) => this.#ids[owner]!);
+    // One pair of boxes may collide at the gap where another is only within the margin.
+    const withinMargin = [...near].filter((owner) => !blockers.has(owner));
+    return { blockers: this.#idsOf([...blockers]), withinMargin: this.#idsOf(withinMargin) };
+  }
+
+  /** In placement order. */
+  #idsOf(owners: number[]): string[] {
+    return owners.sort((a, b) => a - b).map((owner) => this.#ids[owner]!);
   }
 
   /** The cells from the box's corner to its far corner plus `threshold`, unless too many. */

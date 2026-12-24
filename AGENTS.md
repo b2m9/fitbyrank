@@ -1,8 +1,8 @@
 # @b2m9/fitbyrank — agent guide
 
 `@b2m9/fitbyrank` gives every item the first of its ranked variants that
-nothing resolved before it blocks, and names the blockers of every rank it
-rejected.
+nothing resolved before it blocks, never hides a required item, and names what
+stood in the way of every rejected rank.
 The public contract is in `README.md`; the types are in `src/types.ts`; the
 executable laws are in `test/laws.test.ts`, next to the reference model in
 `test/model.ts`, which is compared with the library on every generated scene.
@@ -27,7 +27,7 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
 ## Constraints to preserve
 
 - **Zero runtime dependencies, and no DOM types in `src`.**
-- **Array order is never read.** Precedence is pinned, then priority, then id
+- **Array order is never read.** Precedence is required, then priority, then id
   by code unit, never `localeCompare`. Any new tie needs a rule that comes from
   the items themselves.
 - **The predicate is the published rule.** `collides` matches the README's
@@ -38,10 +38,13 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
   layout, so an invalid variant that would never be reached still throws.
 - **Upgrades need the margin, holding never does.** A variant ranked above the
   previous rank must clear `gap + margin`; the previous rank and those below it
-  need only `gap`. `previous` is a hint, so no number in it may throw or yield
-  an invalid layout.
-- **Blockers are complete and in resolution order.** `blockedBy` has one list
-  per rejected rank, with every placed item that collides, not the first found.
+  need only `gap`. Required items ignore the margin: holding one back could
+  force a collision. `previous` is a hint, so no number in it may throw or
+  yield an invalid layout.
+- **Blockers are complete and in resolution order.** `rejected` has one entry
+  per rejected rank, with every placed item that collides at `gap` or lies
+  within the margin, never only the first. `overlaps` does the same for a forced
+  variant.
 - **Distances need exact arithmetic.** The comparisons are the rule, and they
   read as distances only while every coordinate, size, threshold and sum is a
   safe integer; whole pixels alone are not enough. The README defines this once,
@@ -53,10 +56,8 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
   written from the README and shares no code with `src`.
 
 - **The demo explains the call it made.** `demo/` is private, has no
-  dependencies, stays out of the package and imports `src` directly. Its
-  threshold in `demo/draw.ts` restates the hysteresis rule above, so the two
-  change together. The images in `docs/` show it, so retake them when it looks
-  different.
+  dependencies, stays out of the package and imports `src` directly. The
+  images in `docs/` show it, so retake them when it looks different.
 
 ## Design principles
 
