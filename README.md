@@ -2,6 +2,10 @@
 
 Strict ranked decluttering: **every item gets its best variant that fits, and every rejected variant names what blocked it.**
 
+![A town map with 300 places, shown as names, icons and dots without overlaps. Beside it, a panel sets zoom, gap and margin and explains why one place is hidden.](docs/demo.png)
+
+`pnpm vp run demo` opens this map locally. Shuffle the list, wobble every place, cull before solving or pin a place, and see how many ranks change. For a shuffle, the panel also counts the changes when places are served in list order instead, after any pinned ones. Pick any place to see which of its forms was chosen, and what blocked the ones before it.
+
 A label in a crowded view rarely has to choose between shown and hidden. It can fall back to an icon, then to a dot, and only then disappear. `variant-declutter` takes items with a priority and a ranked list of rectangles, and picks one rank for each:
 
 ```ts
@@ -89,6 +93,10 @@ layout.get("bench");
 // }
 ```
 
+The demo draws the same record. This place is hidden, and the selected form is the dashed rectangle. The shaded halo is as wide as the threshold that applied to it, and the outlined places are its blockers:
+
+![A dashed rectangle with a shaded halo around it on the map. The halo reaches into four outlined places, and the panel lists the same four as blockers.](docs/explain.png)
+
 ## Keeping it stable
 
 **Solve once per zoom, over the whole set.** Lay the items out in zoomed but unpanned coordinates, call `declutter` when the zoom or the items change, and translate the drawing while panning. Don't cull to the viewport first: every frame would then select from a different set, and labels would pop as others enter and leave. Cull when you draw.
@@ -153,7 +161,7 @@ Node 22.18+, 24.11+ or 26+, and pnpm. After `pnpm install`:
 
 ```sh
 pnpm vp test run   # while iterating
-pnpm vp run check  # format, lint, types, tests, build and package checks
+pnpm vp run check  # format, lint, types, tests, build, package and demo checks
 ```
 
 ## License

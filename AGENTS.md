@@ -20,6 +20,8 @@ The properties run `FUZZ_RUNS` cases each (2000 by default); a campaign is
 with the same `FUZZ_RUNS` plus `FUZZ_SEED=<seed>`.
 `vp run bench` prints the README's cost table. Rerun it for changes that may
 affect performance.
+`vp run demo` serves `demo/`, a local page that draws the library's decisions.
+Lint and types for it come from `vp check`, and `vp run check` also builds it.
 `"private": true` in `package.json` is deliberate: the package is not published.
 
 ## Constraints to preserve
@@ -49,6 +51,12 @@ affect performance.
 - **The model stays in step with the rules.** A semantic change updates the
   README, `test/model.ts` and the generators with the code. The model is
   written from the README and shares no code with `src`.
+
+- **The demo explains the call it made.** `demo/` is private, has no
+  dependencies, stays out of the package and imports `src` directly. Its
+  threshold in `demo/draw.ts` restates the hysteresis rule above, so the two
+  change together. The images in `docs/` show it, so retake them when it looks
+  different.
 
 ## Design principles
 

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>variant-declutter demo</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="map"
+        tabindex="0"
+        role="application"
+        aria-label="Map of an invented town. Arrow keys pan."
+      ></canvas>
+      <p class="caption">
+        Drag to pan, scroll to zoom, click a place to pin it. Faint specks mark the hidden places.
+        The demo adds them; the layout gives a hidden place no rectangle.
+      </p>
+    </main>
+
+    <aside>
+      <header>
+        <h1>variant-declutter</h1>
+        <p>
+          Every place gets the first of four forms that fits. Stations go first, then museums,
+          parks, cafés, shops and fountains.
+        </p>
+      </header>
+
+      <section aria-labelledby="rules">
+        <h2 id="rules">Rules</h2>
+        <div class="range">
+          <label for="zoom">Zoom</label>
+          <input id="zoom" type="range" min="0.5" max="2.5" step="any" value="1" />
+          <span id="zoom-value"></span>
+        </div>
+        <div class="range">
+          <label for="gap">Gap</label>
+          <input id="gap" type="range" min="0" max="12" value="2" />
+          <span id="gap-value"></span>
+        </div>
+        <div class="range">
+          <label for="margin">Margin</label>
+          <input id="margin" type="range" min="0" max="8" value="4" />
+          <span id="margin-value"></span>
+        </div>
+      </section>
+
+      <section aria-labelledby="stability">
+        <h2 id="stability">Rank changes</h2>
+        <button id="shuffle" type="button">Shuffle the list</button>
+        <div role="status">
+          <dl>
+            <div>
+              <dt>this package</dt>
+              <dd id="by-package"></dd>
+            </div>
+            <div>
+              <dt>first come, first served</dt>
+              <dd id="by-list"></dd>
+            </div>
+          </dl>
+        </div>
+        <label class="line"><input id="wobble" type="checkbox" /> Wobble every place by 1 px</label>
+        <dl>
+          <div>
+            <dt>with margin</dt>
+            <dd id="with-margin"></dd>
+          </div>
+          <div>
+            <dt>without margin</dt>
+            <dd id="without-margin"></dd>
+          </div>
+        </dl>
+        <label class="line"><input id="cull" type="checkbox" /> Cull to viewport first</label>
+        <dl>
+          <div>
+            <dt>changed while panning</dt>
+            <dd id="panning"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="explain">
+        <div class="line">
+          <h2 id="explain">Why is it shown like that?</h2>
+          <span id="state"></span>
+        </div>
+        <div class="line">
+          <select id="place" aria-label="Place to explain"></select>
+          <label><input id="pin" type="checkbox" /> Pinned</label>
+        </div>
+        <fieldset>
+          <legend>Forms in order. Select one to see it on the map.</legend>
+          <label>
+            <input id="rank-0" type="radio" name="rank" checked />
+            Name right <span id="verdict-0"></span>
+          </label>
+          <label>
+            <input id="rank-1" type="radio" name="rank" />
+            Name left <span id="verdict-1"></span>
+          </label>
+          <label>
+            <input id="rank-2" type="radio" name="rank" />
+            Icon <span id="verdict-2"></span>
+          </label>
+          <label>
+            <input id="rank-3" type="radio" name="rank" />
+            Dot <span id="verdict-3"></span>
+          </label>
+        </fieldset>
+        <p class="blockers">Blockers, first resolved first: <span id="blockers"></span></p>
+        <p class="note">A place in the halo blocks only if it was resolved earlier.</p>
+      </section>
+    </aside>
+  </body>
+</html>
