@@ -4,7 +4,7 @@ Strict ranked decluttering: **every item gets its best variant that fits, requir
 
 ![A town map with 300 places, shown as names, icons and dots without overlaps. Beside it, a panel sets zoom, gap and margin and explains why one place is hidden.](docs/demo.png)
 
-`pnpm vp run demo` opens this map locally. Shuffle the list, wobble every place, cull before solving or require a place, and see how many ranks change. For a shuffle, the panel also counts the changes when places are served in list order instead, after any required ones. Pick any place to see which of its forms was chosen, and what blocked the ones before it.
+`pnpm vp run demo` opens this map locally. Shuffle the list, wobble every place, zoom in, cull before solving or require a place, and see how many ranks change. For a shuffle, the panel also counts the changes when places are served in list order instead, after any required ones. Pick any place to see which of its forms was chosen, and what blocked the ones before it.
 
 A label in a crowded view rarely has to choose between shown and hidden. It can fall back to an icon, then to a dot, and only then disappear. `fitbyrank` takes items with a priority and a ranked list of variants, and picks one rank for each:
 
@@ -129,6 +129,43 @@ A variant ranked above the item's previous rank (`rank < previous.get(id).rank`)
 Required items ignore the margin, because holding one back could force it, or one after it, into a collision that a better variant avoids. The price is that one with several variants can change rank whenever things move, and the items after it with it. Give it a single variant if it has to keep still.
 
 The price is history. A layout that builds on an earlier one can differ from a fresh one over the same items, and a blocked item may stay down next to visible free space until it clears `gap + margin`. `previous` is only a hint, so any numbers in it give a valid layout, but start again from an empty map when ranks change meaning, as with a different variant list.
+
+### Zooming in without losing a form
+
+Every zoom is a layout of its own, so even a small step in can demote an item, for instance because a neighbour's larger form fits now and takes the room. The demo counts every demotion while you zoom in. If that must not happen, solve a list of zooms from the closest to the farthest, and offer each item only the variants from the rank it had one step closer:
+
+```ts
+import { declutter, type Item } from "@b2m9/fitbyrank";
+
+/** The rank of every item at each step. `steps` holds the same items at every zoom, closest first. */
+export function ladder(steps: readonly (readonly Item[])[], gap: number) {
+  let closer: ReadonlyMap<string, number> = new Map();
+  return steps.map((items) => {
+    const first = (id: string) => closer.get(id) ?? 0;
+    const remaining = items.map(({ id, priority = 0, required = false, variants }) => ({
+      id,
+      priority,
+      required,
+      variants: variants.slice(first(id)),
+    }));
+    const layout = declutter(remaining, { gap });
+    closer = new Map([...layout].map(([id, { rank }]) => [id, first(id) + rank]));
+    return closer;
+  });
+}
+```
+
+While the items, their variant lists, priorities and required flags are the same at every step, zooming in from step to step never gives an item a worse form, wherever its boxes are. The price is paid farther out: no item gets a better form there than it has closer in, even one that would fit. So more items can be hidden than if that zoom were solved alone, and a required one can collide where a better variant would have fit. The ranks count from an item's first variant. Solve the whole ladder again when an item changes, and don't add `hysteresis` to it: inside a step, ranks count from the first variant offered.
+
+Between two steps, lay the items out at the current zoom and draw each in the rank it has at the farther step. The farthest step is then the farthest zoom you can draw. With an anchor being the point on the map that a box follows, nothing new collides in [exact arithmetic](#how-a-decision-is-made) as long as
+
+- zooming in moves all anchors apart by the same factor, and `gap` stays the same;
+- every box keeps its size and its place relative to its anchor;
+- any two boxes of different items, laid around the same anchor, are at most `gap` apart on each axis, as boxes that contain their anchor always are.
+
+A box that stops short of its anchor, like the caption in the first example, can break the last one. Extend it to the anchor, or make every zoom you draw a step. Elsewhere, rounding errors can still tip a pair that sits on a threshold, and anchors rounded to whole pixels can bring two boxes a pixel closer. So solve with unrounded anchors and round only when you draw, which can cost the drawing a pixel of the gap.
+
+Both promises are [tested as properties](test/ladder.test.ts) too.
 
 ## Guarantees
 
