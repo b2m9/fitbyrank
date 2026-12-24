@@ -133,8 +133,8 @@ dl {
   padding-left: 0;
 }
 
-.line button {
-  margin-left: auto;
+.line h2 {
+  margin-right: auto;
 }
 
 dl div {
@@ -152,7 +152,6 @@ dd:empty::before {
 }
 
 #state {
-  margin-left: auto;
   font-weight: 600;
 }
 
