@@ -85,7 +85,7 @@ export function draw(context: CanvasRenderingContext2D, scene: Scene): void {
 export function* hiddenPlaces({ items, layout }: Solution): Generator<{ name: string; at: Point }> {
   for (const { id, variants } of items.values()) {
     if (layout.get(id)?.variant) continue;
-    const dot = variants.at(-1)!;
+    const [dot] = variants.at(-1)!.boxes;
     yield { name: id, at: { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 } };
   }
 }
@@ -111,7 +111,8 @@ function drawSpeck(context: CanvasRenderingContext2D, { x, y }: Point): void {
 }
 
 function drawMarker(context: CanvasRenderingContext2D, marker: Marker): void {
-  const { form, place, x, y, width, height } = marker;
+  const { form, place, boxes } = marker;
+  const [{ x, y, width, height }] = boxes;
   if (form !== "icon" && form !== "dot") {
     context.fillStyle = "#fff";
     context.beginPath();
@@ -157,7 +158,7 @@ function drawExplained(
     );
     for (const blocker of verdict.blockers) {
       const placed = layout.get(blocker)?.variant;
-      if (placed) outline(context, placed, INK);
+      if (placed) outline(context, placed.boxes[0], INK);
     }
   }
   if (verdict.kind !== "chosen") context.setLineDash([5, 3]);

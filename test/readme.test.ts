@@ -1,14 +1,21 @@
 import { describe, expect, test } from "vite-plus/test";
-import { declutter, type Item, type Layout, type Rect } from "../src/index.js";
+import { declutter, type Item, type Layout, type Variant } from "../src/index.js";
 
-type Marker = Rect &
-  ({ readonly kind: "label"; readonly text: string } | { readonly kind: "icon" | "dot" });
+type Marker = Variant & { readonly x: number; readonly y: number } & (
+    | { readonly kind: "label"; readonly text: string }
+    | { readonly kind: "icon" | "dot" }
+  );
 
-const forms = (text: string, x: number, y: number): Marker[] => [
-  { kind: "label", text, x, y, width: 80, height: 16 },
-  { kind: "icon", x, y, width: 16, height: 16 },
-  { kind: "dot", x: x + 5, y: y + 5, width: 6, height: 6 },
-];
+const forms = (text: string, x: number, y: number): Marker[] => {
+  const icon = { x, y, width: 16, height: 16 };
+  const caption = { x: x - 32, y: y + 20, width: 80, height: 16 };
+  const dot = { x: x + 5, y: y + 5, width: 6, height: 6 };
+  return [
+    { kind: "label", text, x, y, boxes: [icon, caption] },
+    { kind: "icon", x, y, boxes: [icon] },
+    { kind: "dot", x: dot.x, y: dot.y, boxes: [dot] },
+  ];
+};
 
 const items = [
   { id: "harbour", priority: 3, variants: forms("Harbour", 40, 0) },
@@ -61,7 +68,7 @@ describe("README examples", () => {
     frame([harbour, station(10)]);
     expect(layout.get("station")?.rank).toBe(1);
 
-    // The label ends 5 px from the harbour: enough for the gap, not for the margin.
+    // The caption ends 5 px from the harbour's: enough for the gap, not for the margin.
     frame([harbour, station(-45)]);
     expect(layout.get("station")?.rank).toBe(1);
     expect(declutter([harbour, station(-45)], { gap: 4 }).get("station")?.rank).toBe(0);
