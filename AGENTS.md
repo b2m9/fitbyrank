@@ -55,6 +55,9 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
   README, `test/model.ts` and the generators with the code. The model is
   written from the README and shares no code with `src`.
 
+- **The ladder is a recipe, not an export.** The README shows `test/ladder.ts`
+  word for word, and a test compares the two. Its two promises have conditions,
+  so a change to either updates the properties in `test/ladder.test.ts`.
 - **The demo explains the call it made.** `demo/` is private, has no
   dependencies, stays out of the package and imports `src` directly. The
   images in `docs/` show it, so retake them when it looks different.
