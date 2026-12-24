@@ -42,9 +42,9 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
   force a collision. `previous` is a hint, so no number in it may throw or
   yield an invalid layout.
 - **Blockers are complete and in resolution order.** `rejected` has one entry
-  per rejected rank, with every placed item that collides at `gap` or lies
-  within the margin, never only the first. `overlaps` does the same for a forced
-  variant.
+  per rejected rank. It names every placed item that collides at `gap` and, for
+  a rank that needed the margin, every one within it, never only the first.
+  `overlaps` names every one that a forced variant collides with at `gap`.
 - **Distances need exact arithmetic.** The comparisons are the rule, and they
   read as distances only while every coordinate, size, threshold and sum is a
   safe integer; whole pixels alone are not enough. The README defines this once,
