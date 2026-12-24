@@ -1,8 +1,8 @@
 # @b2m9/fitbyrank — agent guide
 
-`@b2m9/fitbyrank` gives every item the first of its ranked rectangles
-that nothing resolved before it blocks, and names the blockers of every rank
-it rejected.
+`@b2m9/fitbyrank` gives every item the first of its ranked variants that
+nothing resolved before it blocks, and names the blockers of every rank it
+rejected.
 The public contract is in `README.md`; the types are in `src/types.ts`; the
 executable laws are in `test/laws.test.ts`, next to the reference model in
 `test/model.ts`, which is compared with the library on every generated scene.
@@ -33,7 +33,7 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
 - **The predicate is the published rule.** `collides` matches the README's
   expression down to the order of additions, because rounding makes a
   rearranged form a different rule. The grid only narrows the candidates; it
-  never decides, and it must never drop a rectangle that collides.
+  never decides, and it must never drop a box that collides.
 - **Validate before selecting.** Whether a call throws must not depend on the
   layout, so an invalid variant that would never be reached still throws.
 - **Upgrades need the margin, holding never does.** A variant ranked above the
@@ -60,10 +60,10 @@ Lint and types for it come from `vp check`, and `vp run check` also builds it.
 
 ## Design principles
 
-This library selects among rectangles it is given. It does not measure text,
+This library selects among variants it is given. It does not measure text,
 generate positions, merge items, draw, clip to a viewport, handle rotated
 shapes, search for an optimal packing, or recompute incrementally. There is no
-per-item gap, since the caller can add one to the rectangle.
+per-item gap, since the caller can add one to the boxes.
 
 - Prefer removing code to adding it. A new option or public export must earn
   its maintenance cost.

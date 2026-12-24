@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
-import { declutter, type Item, type Layout, type Rect } from "../src/index.js";
+import { declutter, type Item, type Layout, type Variant } from "../src/index.js";
 import { fuzz, integerScene, maxItems, options, scene } from "./arbitraries.js";
 import { collide, model } from "./model.js";
 
@@ -8,7 +8,9 @@ const ranks = (layout: Layout) => [...layout].map(([id, { rank }]) => [id, rank]
 
 const translate = (item: Item, dx: number, dy: number): Item => ({
   ...item,
-  variants: item.variants.map((rect) => ({ ...rect, x: rect.x + dx, y: rect.y + dy })),
+  variants: item.variants.map(({ boxes }) => ({
+    boxes: boxes.map((box) => ({ ...box, x: box.x + dx, y: box.y + dy })),
+  })),
 });
 
 describe("the reference model", () => {
@@ -42,18 +44,18 @@ describe("laws", () => {
     );
   });
 
-  test("separation: no two placed rectangles collide at gap, unless both are pinned", () => {
+  test("separation: no two placed variants collide at gap, unless both are pinned", () => {
     fc.assert(
       fc.property(scene, (scene) => {
         const layout = declutter(scene.items, options(scene));
         const placed = scene.items.flatMap(({ id, pinned = false }) => {
-          const rect = layout.get(id)?.variant;
-          return rect ? [{ rect, pinned }] : [];
+          const variant = layout.get(id)?.variant;
+          return variant ? [{ variant, pinned }] : [];
         });
         for (const [i, a] of placed.entries()) {
           for (const b of placed.slice(i + 1)) {
             if (a.pinned && b.pinned) continue;
-            expect(collide(a.rect, b.rect, scene.gap)).toBe(false);
+            expect(collide(a.variant, b.variant, scene.gap)).toBe(false);
           }
         }
       }),
@@ -118,7 +120,12 @@ describe("laws", () => {
           items.map((item, i) => {
             const { dx, dy, grow } = frame[i]!;
             const { variants } = translate(item, dx, dy);
-            return { ...item, variants: variants.map((v) => ({ ...v, width: v.width + grow })) };
+            return {
+              ...item,
+              variants: variants.map(({ boxes }) => ({
+                boxes: boxes.map((b) => ({ ...b, width: b.width + grow })),
+              })),
+            };
           }),
         );
         for (const { bounded } of returns(moved, gap, margin)) expect(bounded).toBe(false);
@@ -131,7 +138,7 @@ describe("laws", () => {
     const wobble = fc.integer({ min: 1, max: 3 }).chain((reach) => {
       const step = fc.integer({ min: -reach, max: reach });
       return fc.record({
-        // Two rectangles that each move by up to `reach` per axis change their
+        // Two boxes that each move by up to `reach` per axis change their
         // separation by up to 4 * reach between their extremes.
         margin: fc.constant(4 * reach),
         frames: framesOf(fc.tuple(step, step)),
@@ -156,7 +163,7 @@ function framesOf<T>(change: fc.Arbitrary<T>): fc.Arbitrary<T[][]> {
 /**
  * Every time an item re-entered a rank it had left while the items above it
  * kept theirs. `bounded` says that the condition of the law held until then: no
- * pair of its variants and the rectangles above both collided and cleared.
+ * pair of its variants and the variants above both collided and cleared.
  */
 function returns(
   frames: readonly (readonly Item[])[],
@@ -173,7 +180,7 @@ function returns(
   for (const items of frames) {
     previous = declutter(items, { gap, hysteresis: { previous, margin } });
     const variants = new Map(items.map((item) => [item.id, item.variants]));
-    const placed: [id: string, rect: Rect][] = [];
+    const placed: [id: string, variant: Variant][] = [];
     let above = "";
     for (const [id, { rank, variant }] of previous) {
       let seen = history.get(id);
@@ -182,10 +189,10 @@ function returns(
         history.set(id, seen);
       }
       const { left, collided, cleared } = seen;
-      for (const [r, rect] of variants.get(id)!.entries()) {
+      for (const [r, form] of variants.get(id)!.entries()) {
         for (const [other, blocker] of placed) {
-          if (collide(rect, blocker, gap)) collided.add(`${r} ${other}`);
-          if (!collide(rect, blocker, gap + margin)) cleared.add(`${r} ${other}`);
+          if (collide(form, blocker, gap)) collided.add(`${r} ${other}`);
+          if (!collide(form, blocker, gap + margin)) cleared.add(`${r} ${other}`);
         }
       }
       if (rank !== seen.rank) {

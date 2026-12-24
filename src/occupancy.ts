@@ -14,68 +14,78 @@ function collides(a: Rect, b: Rect, gap: number): boolean {
 }
 
 interface Placed {
-  readonly id: string;
-  readonly rect: Rect;
-  readonly order: number;
+  readonly box: Rect;
+  /** The index of its item in placement order. */
+  readonly owner: number;
 }
 
-/** Past this many cells, checking every placed rectangle beats visiting them. */
+/** Past this many cells, checking every placed box beats visiting them. */
 const MAX_CELLS = 64;
 
 /**
- * The rectangles placed so far, in a uniform grid that only narrows down which
- * of them `collides` has to decide.
+ * The boxes placed so far, in a uniform grid that only narrows down which of
+ * them `collides` has to decide.
  *
- * The grid cannot miss a collision. A placed rectangle is filed from its
- * corner to its far corner plus `reach`, a lookup spans its own rectangle plus
- * a threshold of at most `reach`, and dividing and flooring keep the order of
- * coordinates. Two rectangles that collide therefore share a cell.
+ * The grid cannot miss a collision. A placed box is filed from its corner to
+ * its far corner plus `reach`, a lookup spans its own box plus a threshold of
+ * at most `reach`, and dividing and flooring keep the order of coordinates.
+ * Two boxes that collide therefore share a cell.
  */
 export class Occupancy {
   readonly #reach: number;
   readonly #cellSize: number;
+  /** In placement order. */
+  readonly #ids: string[] = [];
   readonly #placed: Placed[] = [];
   readonly #cells = new Map<string, Placed[]>();
-  /** Placed rectangles that span too many cells to file. Every lookup checks them. */
+  /** Placed boxes that span too many cells to file. Every lookup checks them. */
   readonly #oversized: Placed[] = [];
 
-  /** `rects` are all that may be placed or looked up; `reach` is the largest threshold. */
-  constructor(rects: readonly Rect[], reach: number) {
-    const longestSides = rects.reduce((sum, { width, height }) => sum + Math.max(width, height), 0);
+  /** `boxes` are all that may be placed or looked up; `reach` is the largest threshold. */
+  constructor(boxes: readonly Rect[], reach: number) {
+    const longestSides = boxes.reduce((sum, { width, height }) => sum + Math.max(width, height), 0);
     this.#reach = reach;
-    // No rectangles, or only points without a gap, leave nothing to size by.
-    this.#cellSize = longestSides / rects.length + reach || 1;
+    // No boxes, or only points without a gap, leave nothing to size by.
+    this.#cellSize = longestSides / boxes.length + reach || 1;
   }
 
-  add(id: string, rect: Rect): void {
-    const placed = { id, rect, order: this.#placed.length };
-    this.#placed.push(placed);
+  add(id: string, boxes: readonly Rect[]): void {
+    const owner = this.#ids.push(id) - 1;
+    for (const box of boxes) {
+      const placed = { box, owner };
+      this.#placed.push(placed);
 
-    const keys = this.#keys(rect, this.#reach);
-    if (!keys) {
-      this.#oversized.push(placed);
-      return;
+      const keys = this.#keys(box, this.#reach);
+      if (!keys) {
+        this.#oversized.push(placed);
+        continue;
+      }
+      for (const key of keys) {
+        const cell = this.#cells.get(key);
+        if (cell) cell.push(placed);
+        else this.#cells.set(key, [placed]);
+      }
     }
-    for (const key of keys) {
-      const cell = this.#cells.get(key);
-      if (cell) cell.push(placed);
-      else this.#cells.set(key, [placed]);
+  }
+
+  /** The id of every item with a box that collides with one of `boxes` at `threshold`, in placement order. */
+  blockers(boxes: readonly Rect[], threshold: number): string[] {
+    const owners = new Set<number>();
+    for (const box of boxes) {
+      const keys = this.#keys(box, threshold);
+      const groups = keys
+        ? [this.#oversized, ...keys.map((key) => this.#cells.get(key) ?? [])]
+        : [this.#placed];
+      for (const group of groups) {
+        for (const placed of group) {
+          if (collides(box, placed.box, threshold)) owners.add(placed.owner);
+        }
+      }
     }
+    return [...owners].sort((a, b) => a - b).map((owner) => this.#ids[owner]!);
   }
 
-  /** The id of every placed rectangle that collides with `rect` at `threshold`, in placement order. */
-  blockers(rect: Rect, threshold: number): string[] {
-    const keys = this.#keys(rect, threshold);
-    const candidates = keys
-      ? new Set([...this.#oversized, ...keys.flatMap((key) => this.#cells.get(key) ?? [])])
-      : this.#placed;
-    return [...candidates]
-      .filter((placed) => collides(rect, placed.rect, threshold))
-      .sort((a, b) => a.order - b.order)
-      .map((placed) => placed.id);
-  }
-
-  /** The cells from the rectangle's corner to its far corner plus `threshold`, unless too many. */
+  /** The cells from the box's corner to its far corner plus `threshold`, unless too many. */
   #keys({ x, y, width, height }: Rect, threshold: number): string[] | undefined {
     const left = Math.floor(x / this.#cellSize);
     const top = Math.floor(y / this.#cellSize);
