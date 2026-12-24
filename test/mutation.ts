@@ -3,9 +3,10 @@
 // change that fails no test shows a gap in them, or it has a reason in EXPLAINED.
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -84,7 +85,10 @@ interface Mutant {
 }
 
 const copies = mkdtempSync(join(tmpdir(), "fitbyrank-mutation-"));
-/** All that the tests read, copied once, so that saving a file can't change a run under way. */
+/**
+ * All that the tests read. After taking this copy, a run neither reads nor
+ * writes the checkout, apart from the dependencies the tests load.
+ */
 const unchanged = join(copies, "unchanged");
 
 function mutantsOf(file: string): Mutant[] {
@@ -177,9 +181,10 @@ async function work(worker: number, queue: Iterable<Mutant>): Promise<void> {
 }
 
 try {
-  for (const path of ["src", "test", "README.md", "package.json", "vite.config.ts"]) {
-    cpSync(path, join(unchanged, path), { recursive: true });
-  }
+  mkdirSync(unchanged);
+  // -L copies what a link points to, so that no change is written through one.
+  const inputs = ["src", "test", "README.md", "package.json", "vite.config.ts"];
+  execFileSync("cp", ["-RL", ...inputs, unchanged]);
   symlinkSync(join(process.cwd(), "node_modules"), join(unchanged, "node_modules"));
 
   // Otherwise a test that always fails would seem to notice every change.
