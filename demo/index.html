@@ -52,9 +52,18 @@
 
       <section aria-labelledby="stability">
         <h2 id="stability">Rank changes</h2>
-        <div class="line">
-          <button id="shuffle" type="button">Shuffle the input</button>
-          <output id="shuffled" for="shuffle"></output>
+        <button id="shuffle" type="button">Shuffle the list</button>
+        <div role="status">
+          <dl>
+            <div>
+              <dt>this package</dt>
+              <dd id="by-package"></dd>
+            </div>
+            <div>
+              <dt>first come, first served</dt>
+              <dd id="by-list"></dd>
+            </div>
+          </dl>
         </div>
         <label class="line"><input id="wobble" type="checkbox" /> Wobble every place by 1 px</label>
         <dl>

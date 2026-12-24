@@ -4,7 +4,7 @@ Strict ranked decluttering: **every item gets its best variant that fits, and ev
 
 ![A town map with 300 places, shown as names, icons and dots without overlaps. Beside it, a panel sets zoom, gap and margin and explains why one place is hidden.](docs/demo.png)
 
-`pnpm vp run demo` opens this map locally. Shuffle the input, wobble every place, cull before solving or pin a place, and see how many ranks change. Pick any place to see what blocked each of its forms.
+`pnpm vp run demo` opens this map locally. Shuffle the list, wobble every place, cull before solving or pin a place, and see how many ranks change. For a shuffle, the panel also counts the changes when places are served in list order instead. Pick any place to see what blocked each of its forms.
 
 A label in a crowded view rarely has to choose between shown and hidden. It can fall back to an icon, then to a dot, and only then disappear. `variant-declutter` takes items with a priority and a ranked list of rectangles, and picks one rank for each:
 

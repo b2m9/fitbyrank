@@ -50,7 +50,7 @@ let solution: Solution = {
 };
 /** The same items without hysteresis, for comparison. */
 let plain: Layout<Marker> = new Map();
-let counts = { withMargin: 0, withoutMargin: 0, panning: 0, shuffles: 0 };
+let counts = { withMargin: 0, withoutMargin: 0, panning: 0 };
 
 /** Every id in both layouts whose rank differs. */
 function countChanges(before: Layout, after: Layout): number {
@@ -89,8 +89,9 @@ function solve() {
 /** For a change of the scene or the rules, after which the counts so far mean nothing. */
 function edit(): void {
   solve();
-  counts = { withMargin: 0, withoutMargin: 0, panning: 0, shuffles: 0 };
-  show("#shuffled", "");
+  counts = { withMargin: 0, withoutMargin: 0, panning: 0 };
+  show("#by-package", "");
+  show("#by-list", "");
   render();
 }
 
@@ -109,14 +110,22 @@ function randomStep(): number {
 /** Repeats the call on screen with nothing but the array order changed. */
 function repeatShuffled(): void {
   const items = [...solution.items.values()];
-  for (let last = items.length - 1; last > 0; last--) {
+  const shuffled = [...items];
+  for (let last = shuffled.length - 1; last > 0; last--) {
     const other = Math.floor(Math.random() * (last + 1));
-    [items[last], items[other]] = [items[other]!, items[last]!];
+    [shuffled[last], shuffled[other]] = [shuffled[other]!, shuffled[last]!];
   }
-  const layout = declutter(items, { gap: solution.gap, hysteresis: solution });
-  counts.shuffles++;
-  const changes = countChanges(solution.layout, layout);
-  show("#shuffled", `Shuffle ${counts.shuffles}: ${changes} of ${layout.size} changed`);
+  const options = { gap: solution.gap, hysteresis: solution };
+  // First come, first served is the same call with the priority taken from the array order.
+  const firstCome = (list: typeof items) =>
+    declutter(
+      list.map((item, index) => ({ ...item, priority: -index })),
+      options,
+    );
+  const byPackage = countChanges(solution.layout, declutter(shuffled, options));
+  const byList = countChanges(firstCome(items), firstCome(shuffled));
+  show("#by-package", `${byPackage} of ${items.length} changed`);
+  show("#by-list", `${byList} of ${items.length} changed`);
 }
 
 function contains(rect: Rect, { x, y }: Point): boolean {
