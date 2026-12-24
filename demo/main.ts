@@ -52,16 +52,19 @@ let solution: Solution = {
 let plain: Layout<Marker> = new Map();
 let counts = { withMargin: 0, withoutMargin: 0, zoomingIn: 0, panning: 0 };
 
-/** How many of the ids in both layouts changed rank, and how many of those to a lower one. */
-function countChanges(before: Layout, after: Layout) {
+/** Every id in both layouts whose rank differs. */
+function countChanges(before: Layout, after: Layout): number {
   let changes = 0;
-  let demotions = 0;
   for (const [id, { rank }] of after) {
-    const previous = before.get(id)?.rank ?? rank;
-    if (rank !== previous) changes++;
-    if (rank > previous) demotions++;
+    const previous = before.get(id);
+    if (previous && previous.rank !== rank) changes++;
   }
-  return { changes, demotions };
+  return changes;
+}
+
+/** Those of them that dropped to a lower rank. */
+function countDemotions(before: Layout, after: Layout): number {
+  return [...after].filter(([id, { rank }]) => rank > (before.get(id)?.rank ?? rank)).length;
 }
 
 /**
@@ -104,9 +107,9 @@ function forgetShuffle(): void {
 
 function wobbleStep(): void {
   offsets = new Map(town.map(({ name }) => [name, { x: randomStep(), y: randomStep() }]));
-  const { withMargin, withoutMargin } = solve();
-  counts.withMargin += withMargin.changes;
-  counts.withoutMargin += withoutMargin.changes;
+  const changes = solve();
+  counts.withMargin += changes.withMargin;
+  counts.withoutMargin += changes.withoutMargin;
   render();
 }
 
@@ -129,8 +132,8 @@ function repeatShuffled(): void {
       list.map((item, index) => ({ ...item, priority: -index })),
       options,
     );
-  const byPackage = countChanges(solution.layout, declutter(shuffled, options)).changes;
-  const byList = countChanges(firstCome(items), firstCome(shuffled)).changes;
+  const byPackage = countChanges(solution.layout, declutter(shuffled, options));
+  const byList = countChanges(firstCome(items), firstCome(shuffled));
   show("#by-package", `${byPackage} of ${items.length} changed`);
   show("#by-list", `${byList} of ${items.length} changed`);
 }
@@ -158,7 +161,7 @@ function centreOn({ x, y }: Point): void {
 
 function panTo(point: Point): void {
   moveCorner(point);
-  if (cull.checked) counts.panning += solve().withMargin.changes;
+  if (cull.checked) counts.panning += solve().withMargin;
   render();
 }
 
@@ -179,9 +182,10 @@ function zoomTo(next: number, around: Point): void {
     x: (corner.x + around.x) * growth - around.x,
     y: (corner.y + around.y) * growth - around.y,
   });
-  const { withMargin } = solve();
+  const before = solution.layout;
+  solve();
   // Zooming out makes less room, so only a demotion on the way in is a surprise.
-  if (growth > 1) counts.zoomingIn += withMargin.demotions;
+  if (growth > 1) counts.zoomingIn += countDemotions(before, solution.layout);
   forgetShuffle();
   render();
 }
