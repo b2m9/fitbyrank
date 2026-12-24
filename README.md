@@ -153,16 +153,17 @@ Not guaranteed: removing a high-priority item can make a lower one worse. The sp
 
 | Items, three variants each          | `declutter` | Reference model |
 | ----------------------------------- | ----------- | --------------- |
-| 300 dispersed                       | 0.5 ms      | 1.0 ms          |
-| 1,000 dispersed                     | 1.1 ms      | 13.2 ms         |
-| 3,000 dispersed                     | 3.2 ms      | 130.8 ms        |
-| 10,000 dispersed                    | 15.9 ms     | 1891.8 ms       |
-| 3,000 on one anchor                 | 2.1 ms      | 0.8 ms          |
-| 3,000 dispersed, label in two boxes | 4.2 ms      | 184.7 ms        |
+| 300 dispersed                       | 0.5 ms      | 0.9 ms          |
+| 1,000 dispersed                     | 1.1 ms      | 6.5 ms          |
+| 3,000 dispersed                     | 3.4 ms      | 65.5 ms         |
+| 10,000 dispersed                    | 16.2 ms     | 948.0 ms        |
+| 3,000 on one anchor                 | 2.4 ms      | 1.0 ms          |
+| 3,000 dispersed, label in two boxes | 4.4 ms      | 185.4 ms        |
+| 3,000 moving, with a margin         | 4.5 ms      | 155.6 ms        |
 
 Median time per call, Node v24.24.0, Apple M5 Pro, 2026-12-24.
 
-Each scene gives every item a label, an icon and a dot. The dispersed ones keep the density constant, and in the last scene the label is an icon with a caption below it. The reference model is written to be read, not to be fast: it has no index and compares every rank it tries with every variant placed before it. The grid pays off when items are spread out and costs a little when they all share one spot. Run `vp run bench` for your own machine.
+Each scene gives every item a label, an icon and a dot. The dispersed ones keep the density constant, and in the last but one the label is an icon with a caption below it. In the last scene every item stays within one pixel of its resting position on each axis, and each call gets the layout of the one before, with a margin of 4. The reference model is written to be read, not to be fast: it has no index and compares every rank it tries with every variant placed before it. The grid pays off when items are spread out and costs a little when they all share one spot. Run `vp run bench` for your own machine.
 
 ## When to use something else
 

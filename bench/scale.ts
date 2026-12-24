@@ -1,10 +1,10 @@
 // Usage: vp run bench
 // Times the built package against the linear reference model and prints the
-// README's cost table. Both must agree on every layout before they are timed.
+// README's cost table. Both must agree on every layout.
 
 import assert from "node:assert/strict";
 import { cpus } from "node:os";
-import type { Item } from "../src/index.js";
+import type { DeclutterOptions, Item, Layout, Selection } from "../src/index.js";
 import { model } from "../test/model.ts";
 
 const dist = new URL("../dist/index.mjs", import.meta.url).href;
@@ -12,6 +12,7 @@ const { declutter }: typeof import("../src/index.js") = await import(dist);
 
 const RUNS = 25;
 const GAP = 4;
+const MARGIN = 4;
 
 let state = 1;
 function random(): number {
@@ -48,31 +49,70 @@ function oneAnchor(count: number): Item[] {
   return Array.from({ length: count }, (_, id) => item(id, 0, 0));
 }
 
-function medianMs(run: () => unknown): string {
-  const times = Array.from({ length: RUNS }, () => {
-    const start = performance.now();
-    run();
-    return performance.now() - start;
-  });
-  return `${times.sort((a, b) => a - b)[RUNS >> 1]!.toFixed(1)} ms`;
+/** The same items in every frame, each a little off its resting place. */
+function moving(items: readonly Item[]): Item[][] {
+  return Array.from({ length: RUNS }, () =>
+    items.map((item) => {
+      const dx = random() * 2 - 1;
+      const dy = random() * 2 - 1;
+      const variants = item.variants.map(({ boxes }) => ({
+        boxes: boxes.map((box) => ({ ...box, x: box.x + dx, y: box.y + dy })),
+      }));
+      return { ...item, variants };
+    }),
+  );
 }
 
-const scenes: [name: string, items: Item[]][] = [
-  ...[300, 1_000, 3_000, 10_000].map((n): [string, Item[]] => [
-    `${n.toLocaleString("en-US")} dispersed`,
-    dispersed(n),
-  ]),
-  ["3,000 on one anchor", oneAnchor(3_000)],
-  ["3,000 dispersed, label in two boxes", dispersed(3_000, true)],
+interface Scene {
+  readonly name: string;
+  readonly frames: readonly (readonly Item[])[];
+  /** Feeds each layout into the next frame. */
+  readonly margin?: number;
+}
+
+const entries = (layout: Layout) => [...layout];
+
+const still = (name: string, items: Item[]): Scene => ({ name, frames: Array(RUNS).fill(items) });
+
+const scenes: Scene[] = [
+  ...[300, 1_000, 3_000, 10_000].map((n) =>
+    still(`${n.toLocaleString("en-US")} dispersed`, dispersed(n)),
+  ),
+  still("3,000 on one anchor", oneAnchor(3_000)),
+  still("3,000 dispersed, label in two boxes", dispersed(3_000, true)),
+  { name: "3,000 moving, with a margin", frames: moving(dispersed(3_000)), margin: MARGIN },
 ];
+
+type Solve = (
+  items: readonly Item[],
+  options: DeclutterOptions,
+) => Iterable<readonly [string, Selection]>;
+
+/** Solves every frame and returns the layouts next to the median time of a call. */
+function play(solve: Solve, { frames, margin }: Scene) {
+  const layouts: Layout[] = [];
+  const times = frames.map((items) => {
+    const previous = layouts.at(-1) ?? new Map();
+    const options =
+      margin === undefined ? { gap: GAP } : { gap: GAP, hysteresis: { previous, margin } };
+    const start = performance.now();
+    const solved = solve(items, options);
+    const time = performance.now() - start;
+    layouts.push(new Map(solved));
+    return time;
+  });
+  const median = times.sort((a, b) => a - b)[RUNS >> 1]!;
+  return { layouts, time: `${median.toFixed(1)} ms` };
+}
 
 const date = new Date().toISOString().slice(0, 10);
 console.log(`Node ${process.version}, ${cpus()[0]?.model}, ${date}\n`);
 console.log("| Items, three variants each | `declutter` | Reference model |");
 console.log("| --- | --- | --- |");
-for (const [name, items] of scenes) {
-  const library = () => declutter(items, { gap: GAP });
-  const linear = () => model(items, { gap: GAP });
-  assert.deepEqual([...library()], linear());
-  console.log(`| ${name} | ${medianMs(library)} | ${medianMs(linear)} |`);
+for (const scene of scenes) {
+  const library = play(declutter, scene);
+  const reference = play(model, scene);
+  // As entries, because equal maps may differ in order.
+  assert.deepEqual(library.layouts.map(entries), reference.layouts.map(entries));
+  console.log(`| ${scene.name} | ${library.time} | ${reference.time} |`);
 }
