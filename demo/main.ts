@@ -181,7 +181,7 @@ function placeAt(view: Point): string | undefined {
   let hit: string | undefined;
   for (const [name, { variant }] of solution.layout) {
     // Only pinned places overlap, and the last one is drawn on top.
-    if (variant && contains(variant, point)) hit = name;
+    if (variant && contains(variant.boxes[0], point)) hit = name;
   }
   if (hit) return hit;
 
@@ -210,7 +210,7 @@ function render(): void {
   const rank = rankInputs.findIndex((input) => input.checked);
   const verdicts = FORMS.map((_, row) => verdictOf(solution, explained, row));
   const verdict = verdicts[rank]!;
-  const rect = solution.items.get(explained)?.variants[rank];
+  const rect = solution.items.get(explained)?.variants[rank]?.boxes[0];
   draw(context, { solution, scale, corner, explained: { rect, verdict } });
 
   zoom.ariaValueText = `${Math.round(scale * 100)}%`;

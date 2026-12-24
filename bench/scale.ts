@@ -19,23 +19,29 @@ function random(): number {
   return state / 2 ** 32;
 }
 
-/** A label, an icon and a dot at one anchor. */
-function item(id: number, x: number, y: number): Item {
+/** A label, an icon and a dot at one anchor. The label is one box, or an icon with a caption below. */
+function item(id: number, x: number, y: number, captioned = false): Item {
+  const priority = Math.floor(random() * 10);
+  const width = 60 + random() * 80;
+  const icon = { x, y, width: 16, height: 16 };
+  const caption = { x: x + 8 - width / 2, y: y + 18, width, height: 16 };
   return {
     id: `item-${id}`,
-    priority: Math.floor(random() * 10),
+    priority,
     variants: [
-      { x, y, width: 60 + random() * 80, height: 16 },
-      { x, y, width: 16, height: 16 },
-      { x: x + 5, y: y + 5, width: 6, height: 6 },
+      { boxes: captioned ? [icon, caption] : [{ ...icon, width }] },
+      { boxes: [icon] },
+      { boxes: [{ x: x + 5, y: y + 5, width: 6, height: 6 }] },
     ],
   };
 }
 
 /** Constant density: the area grows with the count. */
-function dispersed(count: number): Item[] {
+function dispersed(count: number, captioned = false): Item[] {
   const side = Math.sqrt(count * 4200);
-  return Array.from({ length: count }, (_, id) => item(id, random() * side, random() * side));
+  return Array.from({ length: count }, (_, id) =>
+    item(id, random() * side, random() * side, captioned),
+  );
 }
 
 function oneAnchor(count: number): Item[] {
@@ -57,11 +63,12 @@ const scenes: [name: string, items: Item[]][] = [
     dispersed(n),
   ]),
   ["3,000 on one anchor", oneAnchor(3_000)],
+  ["3,000 dispersed, label in two boxes", dispersed(3_000, true)],
 ];
 
 const date = new Date().toISOString().slice(0, 10);
 console.log(`Node ${process.version}, ${cpus()[0]?.model}, ${date}\n`);
-console.log("| Items, three variants each | `declutter` | Linear scan |");
+console.log("| Items, three variants each | `declutter` | Reference model |");
 console.log("| --- | --- | --- |");
 for (const [name, items] of scenes) {
   const library = () => declutter(items, { gap: GAP });

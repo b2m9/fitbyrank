@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vite-plus/test";
-import { declutter, type DeclutterOptions, type Item, type Rect } from "../src/index.js";
+import {
+  declutter,
+  type DeclutterOptions,
+  type Item,
+  type Rect,
+  type Variant,
+} from "../src/index.js";
 
 const box = (x: number, y: number, width: number, height: number): Rect => ({
   x,
@@ -8,8 +14,10 @@ const box = (x: number, y: number, width: number, height: number): Rect => ({
   height,
 });
 
+const one = (rect: Rect): Variant => ({ boxes: [rect] });
+
 /** A box on one shared row, for scenes that only need one axis. */
-const span = (from: number, to: number): Rect => box(from, 0, to - from, 10);
+const span = (from: number, to: number): Variant => one(box(from, 0, to - from, 10));
 
 const ranks = (items: readonly Item[], options?: DeclutterOptions) =>
   Object.fromEntries([...declutter(items, options)].map(([id, { rank }]) => [id, rank]));
@@ -30,10 +38,29 @@ describe("collision", () => {
     ["a point on the edge", box(10, 5, 0, 0), 0, true],
   ])("%s", (_name, rect, gap, fits) => {
     const items = [
-      { id: "a", variants: [placed] },
-      { id: "b", variants: [rect] },
+      { id: "a", variants: [one(placed)] },
+      { id: "b", variants: [one(rect)] },
     ];
     expect(ranks(items, { gap })).toEqual({ a: 0, b: fits ? 0 : 1 });
+  });
+});
+
+describe("several boxes", () => {
+  test("a variant takes only the room of its boxes", () => {
+    const icon = box(0, 0, 16, 16);
+    const caption = box(-20, 20, 56, 10);
+    const beside = one(box(18, 0, 16, 16));
+    const label = { id: "a", variants: [{ boxes: [icon, caption] }] };
+    expect(ranks([label, { id: "b", variants: [beside] }], { gap: 2 })).toEqual({ a: 0, b: 0 });
+  });
+
+  test("a blocker is named once, in resolution order, however many boxes collide", () => {
+    const layout = declutter([
+      { id: "a", priority: 1, variants: [{ boxes: [box(20, 0, 10, 10), box(24, 0, 16, 10)] }] },
+      { id: "b", variants: [span(0, 10)] },
+      { id: "c", variants: [{ boxes: [box(5, 0, 7, 10), box(22, 0, 4, 10)] }] },
+    ]);
+    expect(layout.get("c")?.blockedBy).toEqual([["a", "b"]]);
   });
 });
 
@@ -102,7 +129,9 @@ describe("hysteresis", () => {
 });
 
 describe("invalid input", () => {
-  const fine = span(0, 10);
+  const rect = box(0, 0, 10, 10);
+  const fine = one(rect);
+  const broken = (change: Partial<Rect>) => ({ boxes: [rect, { ...rect, ...change }] });
   const previous = new Map<string, { rank: number }>();
 
   test.each<[string, readonly Item[], DeclutterOptions, string]>([
@@ -116,11 +145,22 @@ describe("invalid input", () => {
       'item "a" appears more than once',
     ],
     ["priority", [{ id: "a", variants: [fine], priority: Infinity }], {}, 'item "a" priority'],
-    ["x", [{ id: "a", variants: [{ ...fine, x: NaN }] }], {}, 'item "a" rank 0 x'],
-    ["y", [{ id: "a", variants: [{ ...fine, y: -Infinity }] }], {}, 'item "a" rank 0 y'],
-    ["width", [{ id: "a", variants: [{ ...fine, width: -1 }] }], {}, 'item "a" rank 0 width'],
-    ["height", [{ id: "a", variants: [{ ...fine, height: NaN }] }], {}, 'item "a" rank 0 height'],
+    ["x", [{ id: "a", variants: [broken({ x: NaN })] }], {}, 'item "a" rank 0 box 1 x'],
+    ["y", [{ id: "a", variants: [broken({ y: -Infinity })] }], {}, 'item "a" rank 0 box 1 y'],
+    ["width", [{ id: "a", variants: [broken({ width: -1 })] }], {}, 'item "a" rank 0 box 1 width'],
+    [
+      "height",
+      [{ id: "a", variants: [broken({ height: NaN })] }],
+      {},
+      'item "a" rank 0 box 1 height',
+    ],
     ["empty pin", [{ id: "a", variants: [], pinned: true }], {}, 'item "a" is pinned'],
+    [
+      "no boxes",
+      [{ id: "a", variants: [fine, { boxes: [] }] }],
+      {},
+      'item "a" rank 1 has no boxes',
+    ],
     ["negative gap", [], { gap: -1 }, "gap"],
     ["non-finite gap", [], { gap: Infinity }, "gap"],
     ["negative margin", [], { hysteresis: { previous, margin: -1 } }, "margin"],
@@ -128,9 +168,9 @@ describe("invalid input", () => {
     ["missing margin", [], { hysteresis: { previous } as never }, "margin"],
     [
       "a variant that would never be reached",
-      [{ id: "a", variants: [fine, { ...fine, width: NaN }] }],
+      [{ id: "a", variants: [fine, broken({ width: NaN })] }],
       {},
-      'item "a" rank 1 width',
+      'item "a" rank 1 box 1 width',
     ],
   ])("%s", (_name, items, options, message) => {
     const run = () => declutter(items, options);

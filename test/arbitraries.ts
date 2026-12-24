@@ -74,15 +74,18 @@ const blanket: Rect = { x: -5000, y: -5000, width: 10_000, height: 10_000 };
 
 function sceneOf({ coordinate, size, distance }: Numbers): fc.Arbitrary<Scene> {
   const rect = fc.record({ x: coordinate, y: coordinate, width: size, height: size });
+  const box = fc.oneof(
+    { weight: 30, arbitrary: rect },
+    { weight: 1, arbitrary: fc.constant(blanket) },
+  );
   const item = fc
     .record(
       {
         // Mixed case and an accent, so code-unit order differs from any locale's.
         id: fc.string({ unit: fc.constantFrom("a", "b", "B", "é"), minLength: 1, maxLength: 3 }),
-        variants: fc.array(
-          fc.oneof({ weight: 15, arbitrary: rect }, { weight: 1, arbitrary: fc.constant(blanket) }),
-          { maxLength: 4 },
-        ),
+        variants: fc.array(fc.record({ boxes: fc.array(box, { minLength: 1, maxLength: 3 }) }), {
+          maxLength: 4,
+        }),
         priority: fc.integer({ min: -1, max: 1 }),
         pinned: fc.integer({ min: 0, max: 9 }).map((n) => n === 0),
       },
