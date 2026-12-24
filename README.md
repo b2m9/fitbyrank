@@ -1,4 +1,4 @@
-# @b2m9/variant-declutter
+# @b2m9/fitbyrank
 
 Strict ranked decluttering: **every item gets its best variant that fits, and every rejected variant names what blocked it.**
 
@@ -6,10 +6,10 @@ Strict ranked decluttering: **every item gets its best variant that fits, and ev
 
 `pnpm vp run demo` opens this map locally. Shuffle the list, wobble every place, cull before solving or pin a place, and see how many ranks change. For a shuffle, the panel also counts the changes when places are served in list order instead, after any pinned ones. Pick any place to see which of its forms was chosen, and what blocked the ones before it.
 
-A label in a crowded view rarely has to choose between shown and hidden. It can fall back to an icon, then to a dot, and only then disappear. `variant-declutter` takes items with a priority and a ranked list of rectangles, and picks one rank for each:
+A label in a crowded view rarely has to choose between shown and hidden. It can fall back to an icon, then to a dot, and only then disappear. `fitbyrank` takes items with a priority and a ranked list of rectangles, and picks one rank for each:
 
 ```ts
-import { declutter, type Item, type Layout, type Rect } from "@b2m9/variant-declutter";
+import { declutter, type Item, type Layout, type Rect } from "@b2m9/fitbyrank";
 
 type Marker = Rect &
   ({ readonly kind: "label"; readonly text: string } | { readonly kind: "icon" | "dot" });
@@ -143,14 +143,14 @@ Not guaranteed: removing a high-priority item can make a lower one worse. The sp
 | 10,000 dispersed           | 15.4 ms     | 519.7 ms    |
 | 3,000 on one anchor        | 2.4 ms      | 0.6 ms      |
 
-Median time per call at commit daafc8e, Node v24.24.0, Apple M5 Pro, 2026-12-23.
+Median time per call, Node v24.24.0, Apple M5 Pro, 2026-12-23.
 
 Each scene gives every item a label, an icon and a dot. The dispersed ones keep the density constant, and the linear scan is the reference model, which checks every placed rectangle. The grid pays off when items are spread out and costs a little when they all share one spot. Run `vp run bench` for your own machine.
 
 ## When to use something else
 
 - **You draw with MapLibre GL.** Its symbol layers already do collision, with [`text-variable-anchor`](https://maplibre.org/maplibre-style-spec/layers/#text-variable-anchor) to try other positions and `text-optional` to drop the text and keep the icon.
-- **You want positions found for you, leader lines, or an optimised layout.** [`@ateliercartographie/label-placer`](https://www.npmjs.com/package/@ateliercartographie/label-placer) is a placement engine with priorities, pins and obstacles.
+- **You want positions found for you, leader lines, or an optimised layout.** [`@ateliercartographie/label-placer`](https://www.npmjs.com/package/@ateliercartographie/label-placer) is a placement engine: it generates positions and leader lines, takes obstacles, alternative label sizes, priorities, pinned and required labels and earlier results, carries a layout from one zoom to the next, and says which labels hid another. It may move or hide a label it has already placed to make room for another, and ties fall back to list order. Here you bring the positions, and nothing placed ever moves for a later item.
 - **Nearby items should merge into one.** Use a clusterer such as [`supercluster`](https://github.com/mapbox/supercluster). Here an item keeps its identity or is hidden.
 
 Rotated shapes are out of scope too: every variant is an axis-aligned rectangle.
