@@ -3,7 +3,6 @@
 // README's cost table. Both must agree on every layout before they are timed.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { cpus } from "node:os";
 import type { Item } from "../src/index.js";
 import { model } from "../test/model.ts";
@@ -60,9 +59,8 @@ const scenes: [name: string, items: Item[]][] = [
   ["3,000 on one anchor", oneAnchor(3_000)],
 ];
 
-const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
 const date = new Date().toISOString().slice(0, 10);
-console.log(`Commit ${commit}, Node ${process.version}, ${cpus()[0]?.model}, ${date}\n`);
+console.log(`Node ${process.version}, ${cpus()[0]?.model}, ${date}\n`);
 console.log("| Items, three variants each | `declutter` | Linear scan |");
 console.log("| --- | --- | --- |");
 for (const [name, items] of scenes) {
