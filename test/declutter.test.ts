@@ -56,11 +56,11 @@ describe("several boxes", () => {
 
   test("a blocker is named once, in resolution order, however many boxes collide", () => {
     const layout = declutter([
-      { id: "a", priority: 1, variants: [{ boxes: [box(20, 0, 10, 10), box(24, 0, 16, 10)] }] },
-      { id: "b", variants: [span(0, 10)] },
+      { id: "b", priority: 1, variants: [{ boxes: [box(20, 0, 10, 10), box(24, 0, 16, 10)] }] },
+      { id: "a", variants: [span(0, 10)] },
       { id: "c", variants: [{ boxes: [box(5, 0, 7, 10), box(22, 0, 4, 10)] }] },
     ]);
-    expect(layout.get("c")?.blockedBy).toEqual([["a", "b"]]);
+    expect(layout.get("c")?.blockedBy).toEqual([["b", "a"]]);
   });
 });
 
