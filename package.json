@@ -1,5 +1,5 @@
 {
-  "name": "@b2m9/variant-declutter",
+  "name": "@b2m9/fitbyrank",
   "version": "0.1.0",
   "private": true,
   "description": "Strict ranked decluttering: every item gets its best variant that fits, and every rejected variant names its blockers.",
@@ -13,15 +13,15 @@
     "label-placement",
     "map-labels"
   ],
-  "homepage": "https://github.com/b2m9/variant-declutter#readme",
+  "homepage": "https://github.com/b2m9/fitbyrank#readme",
   "bugs": {
-    "url": "https://github.com/b2m9/variant-declutter/issues"
+    "url": "https://github.com/b2m9/fitbyrank/issues"
   },
   "license": "MIT",
   "author": "Bob Massarczyk",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/b2m9/variant-declutter.git"
+    "url": "git+https://github.com/b2m9/fitbyrank.git"
   },
   "files": [
     "dist",

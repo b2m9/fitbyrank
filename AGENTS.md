@@ -1,6 +1,6 @@
-# @b2m9/variant-declutter — agent guide
+# @b2m9/fitbyrank — agent guide
 
-`@b2m9/variant-declutter` gives every item the first of its ranked rectangles
+`@b2m9/fitbyrank` gives every item the first of its ranked rectangles
 that nothing resolved before it blocks, and names the blockers of every rank
 it rejected.
 The public contract is in `README.md`; the types are in `src/types.ts`; the
