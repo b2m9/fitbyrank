@@ -27,7 +27,12 @@ export interface Place {
 /** What each rank of a place looks like, in order. */
 export const FORMS = ["name right", "name left", "icon", "dot"] as const;
 
-export type Marker = Rect & { readonly form: (typeof FORMS)[number]; readonly place: Place };
+/** Every form takes a single box. */
+export interface Marker {
+  readonly form: (typeof FORMS)[number];
+  readonly place: Place;
+  readonly boxes: readonly [Rect];
+}
 
 export const WORLD = { width: 1400, height: 1000 };
 export const ICON = 18;
@@ -90,10 +95,10 @@ export function itemOf(place: Place, scale: number, offset: Point, pinned: boole
     priority: place.kind.priority,
     pinned,
     variants: [
-      { form: "name right", place, ...icon, width },
-      { form: "name left", place, ...icon, x: icon.x + ICON - width, width },
-      { form: "icon", place, ...icon },
-      { form: "dot", place, ...dot },
+      { form: "name right", place, boxes: [{ ...icon, width }] },
+      { form: "name left", place, boxes: [{ ...icon, x: icon.x + ICON - width, width }] },
+      { form: "icon", place, boxes: [icon] },
+      { form: "dot", place, boxes: [dot] },
     ],
   };
 }

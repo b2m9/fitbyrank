@@ -15,12 +15,16 @@ export function validate(items: readonly Item[], gap: number, margin: number): v
       throw new RangeError(`${item} is pinned but has no variants`);
     }
 
-    for (const [rank, { x, y, width, height }] of variants.entries()) {
+    for (const [rank, { boxes }] of variants.entries()) {
       const variant = `${item} rank ${rank}`;
-      requireFinite(`${variant} x`, x);
-      requireFinite(`${variant} y`, y);
-      requireLength(`${variant} width`, width);
-      requireLength(`${variant} height`, height);
+      if (boxes.length === 0) throw new RangeError(`${variant} has no boxes`);
+      for (const [index, { x, y, width, height }] of boxes.entries()) {
+        const box = `${variant} box ${index}`;
+        requireFinite(`${box} x`, x);
+        requireFinite(`${box} y`, y);
+        requireLength(`${box} width`, width);
+        requireLength(`${box} height`, height);
+      }
     }
   }
 }
