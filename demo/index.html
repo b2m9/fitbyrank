@@ -17,8 +17,8 @@
         aria-label="Map of an invented town. Arrow keys pan."
       ></canvas>
       <p class="caption">
-        Drag to pan, scroll to zoom, click a place to pin it. Faint specks mark the hidden places.
-        The demo adds them; the layout gives a hidden place no rectangle.
+        Drag to pan, scroll to zoom, click a place to require it. Faint specks mark the hidden
+        places. The demo adds them; the layout gives a hidden place no rectangle.
       </p>
     </main>
 
@@ -26,8 +26,9 @@
       <header>
         <h1>fitbyrank</h1>
         <p>
-          Every place gets the first of four forms that fits. Stations go first, then museums,
-          parks, cafés, shops and fountains.
+          Every place gets the first of four forms that fits, or is hidden. Required ones go first
+          and take the dot if nothing fits. Stations are next, then museums, parks, cafés, shops and
+          fountains.
         </p>
       </header>
 
@@ -92,7 +93,7 @@
         </div>
         <div class="line">
           <select id="place" aria-label="Place to explain"></select>
-          <label><input id="pin" type="checkbox" /> Pinned</label>
+          <label><input id="required" type="checkbox" /> Required</label>
         </div>
         <fieldset>
           <legend>Forms in order. Select one to see it on the map.</legend>
@@ -113,7 +114,8 @@
             Dot <span id="verdict-3"></span>
           </label>
         </fieldset>
-        <p class="blockers">Blockers, first resolved first: <span id="blockers"></span></p>
+        <p class="blockers">Closer than the gap: <span id="blockers"></span></p>
+        <p class="blockers">Only within the margin: <span id="within-margin"></span></p>
         <p class="note">A place in the halo blocks only if it was resolved earlier.</p>
       </section>
     </aside>
